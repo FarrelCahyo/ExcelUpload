@@ -142,5 +142,44 @@ describe('Sheyla Excel Parser Engine (internis dkk)', () => {
     expect(borderlessView.status).toBe('REGULER_PAGI');
     expect(borderlessView.slots[0].doctors[0]).toContain('Dadang');
   });
+
+  it('filters out stale leftover November template columns when sheet declares BULAN DESEMBER 2026', async () => {
+    const decZip = new JSZip();
+    decZip.file(
+      'xl/workbook.xml',
+      '<?xml version="1.0"?><workbook><sheets><sheet name="internis dkk" sheetId="1" r:id="rId1"/></sheets></workbook>'
+    );
+    decZip.file(
+      'xl/worksheets/sheet1.xml',
+      '<?xml version="1.0"?><worksheet><sheetData>' +
+        '<row r="2"><c r="A2" t="inlineStr"><is><t>  BULAN DESEMBER 2026</t></is></c></row>' +
+        '<row r="3">' +
+        '<c r="A3" t="inlineStr"><is><t>JAM</t></is></c>' +
+        '<c r="C3" t="inlineStr"><is><t>SELASA</t></is></c>' +
+        '<c r="F3" t="inlineStr"><is><t>JUMAT</t></is></c>' +
+        '<c r="H3"><v>46334</v></c>' +
+        '<c r="L3"><v>46338</v></c>' +
+        '<c r="O3" t="inlineStr"><is><t>2026-12-01</t></is></c>' +
+        '<c r="P3" t="inlineStr"><is><t>2026-12-02</t></is></c>' +
+        '</row>' +
+        '<row r="4">' +
+        '<c r="A4" t="inlineStr"><is><t>Jam 8</t></is></c>' +
+        '<c r="C4" t="inlineStr"><is><t>dr. Kurniawan</t></is></c>' +
+        '<c r="F4" t="inlineStr"><is><t>dr. Hirlan</t></is></c>' +
+        '<c r="H4" t="inlineStr"><is><t>Dewi S</t></is></c>' +
+        '<c r="L4" t="inlineStr"><is><t>Afiz</t></is></c>' +
+        '<c r="O4" t="inlineStr"><is><t>Afiz</t></is></c>' +
+        '<c r="P4" t="inlineStr"><is><t>Afiz</t></is></c>' +
+        '</row>' +
+        '</sheetData></worksheet>'
+    );
+    const decBuf = await decZip.generateAsync({ type: 'arraybuffer' });
+    const decBook = await parseInternisExcelBuffer(decBuf, 'DESEMBER 2026.xlsx');
+
+    expect(Object.keys(decBook.dates)).not.toContain('2026-11-09');
+    expect(Object.keys(decBook.dates)).not.toContain('2026-11-13');
+    expect(Object.keys(decBook.dates)).toEqual(['2026-12-01', '2026-12-02']);
+    expect(getNurseDayView(decBook, '2026-12-01', 'Afiz').status).toBe('REGULER_PAGI');
+  });
 });
 

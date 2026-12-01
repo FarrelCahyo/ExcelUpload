@@ -306,6 +306,69 @@ function parseDateColumnBlock(cells: string[]): {
   return { nurses, blockTimeNote, dateNotes, extraDoctors };
 }
 
+const MONTH_NAME_MAP: Record<string, number> = {
+  januari: 1,
+  january: 1,
+  februari: 2,
+  february: 2,
+  maret: 3,
+  march: 3,
+  april: 4,
+  mei: 5,
+  may: 5,
+  juni: 6,
+  june: 6,
+  juli: 7,
+  july: 7,
+  agustus: 8,
+  august: 8,
+  september: 9,
+  oktober: 10,
+  october: 10,
+  november: 11,
+  nopember: 11,
+  desember: 12,
+  december: 12,
+};
+
+function extractDeclaredMonthYear(monthLabel: string): { year: number; month: number } | null {
+  const lower = monthLabel.toLowerCase();
+  let month: number | null = null;
+  for (const [name, num] of Object.entries(MONTH_NAME_MAP)) {
+    if (new RegExp(`\\b${name}\\b`, 'i').test(lower)) {
+      month = num;
+      break;
+    }
+  }
+  if (!month) return null;
+  const yearMatch = lower.match(/\b(20\d{2})\b/);
+  if (!yearMatch) return null;
+  return { year: parseInt(yearMatch[1], 10), month };
+}
+
+function filterStaleOffMonthColumns<T extends { dateISO: string }>(
+  dateColumns: T[],
+  monthLabel: string
+): T[] {
+  const declared = extractDeclaredMonthYear(monthLabel);
+  if (!declared) return dateColumns;
+
+  const targetPrefix = `${declared.year}-${String(declared.month).padStart(2, '0')}-`;
+  const hasTargetMonth = dateColumns.some((c) => c.dateISO.startsWith(targetPrefix));
+  if (!hasTargetMonth) return dateColumns;
+
+  const monthStartMs = Date.UTC(declared.year, declared.month - 1, 1);
+  const monthEndMs = Date.UTC(declared.year, declared.month, 0);
+  const THREE_DAYS_MS = 3 * 86400 * 1000;
+
+  return dateColumns.filter((c) => {
+    if (c.dateISO.startsWith(targetPrefix)) return true;
+    const [y, m, d] = c.dateISO.split('-').map((n) => parseInt(n, 10));
+    const colMs = Date.UTC(y, m - 1, d);
+    return colMs >= monthStartMs - THREE_DAYS_MS && colMs <= monthEndMs + THREE_DAYS_MS;
+  });
+}
+
 function excelSerialToISO(serialStr: string): { dateISO: string; dayOfWeek: number; dayNameID: string } | null {
   const clean = serialStr.trim();
 
@@ -578,11 +641,13 @@ export async function parseInternisExcelBuffer(
     );
   }
 
+  const activeDateColumns = filterStaleOffMonthColumns(dateColumns, monthLabel);
+
   const dates: Record<string, DaySchedule> = {};
   const nurseSet = new Set<string>(['Afiz']);
   const doctorSet = new Set<string>();
 
-  for (const dColInfo of dateColumns) {
+  for (const dColInfo of activeDateColumns) {
     const { col, dateISO, dayOfWeek, dayNameID } = dColInfo;
     const isSunday = dayOfWeek === 0;
     const dayTemplateCol = DAY_COL_MAP[dayOfWeek];
