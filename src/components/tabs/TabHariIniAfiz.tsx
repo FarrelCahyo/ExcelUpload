@@ -212,8 +212,8 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
                 onClick={() => onSelectDate(dISO)}
                 className="rounded-xl p-1.5 text-center transition-transform active:scale-95 cursor-pointer"
                 style={{
-                  backgroundColor: isSelected
-                    ? activeTheme.highlight
+                  background: isSelected
+                    ? activeTheme.buttonGradient
                     : sum.isSunday
                     ? 'rgba(255,255,255,0.55)'
                     : dayTheme.pillSoftBg,
@@ -278,7 +278,7 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
             onClick={onGoToPeekTab}
             className="shrink-0 inline-flex items-center gap-1 rounded-full px-3.5 py-2 font-display font-bold text-xs text-white transition-transform active:scale-95 cursor-pointer"
             style={{
-              backgroundColor: activeTheme.accent,
+              background: activeTheme.buttonGradient,
               boxShadow: activeTheme.buttonShadow,
             }}
           >

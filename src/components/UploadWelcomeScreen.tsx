@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Upload, AlertCircle, Sparkles } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { SHIFT_THEMES } from '../theme/shiftThemes';
+import { CoquetteRibbonBow } from './kawaii/CoquetteOrnaments';
 
 interface UploadWelcomeScreenProps {
   onUploadFile: (files: FileList | File[]) => Promise<void>;
@@ -70,6 +71,12 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
             />
 
             <div className="relative z-10 flex flex-col items-center">
+              <CoquetteRibbonBow
+                ribbonColor={theme.ribbon}
+                accentColor={theme.accent}
+                size={36}
+                className="mb-1"
+              />
               <img
                 src="/assets/kawaii/usagi-sunny.webp"
                 alt="Usagi Berry Nurse"
@@ -169,7 +176,7 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
               whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
               className="mt-3.5 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-white font-display font-bold text-xs cursor-pointer disabled:opacity-60"
               style={{
-                backgroundColor: theme.highlight,
+                background: theme.buttonGradient,
                 boxShadow: theme.buttonShadow,
               }}
             >

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
@@ -17,6 +19,8 @@ import {
   useScheduleStore,
 } from '../hooks/useScheduleStore';
 import { TabHariIniAfiz } from '../components/tabs/TabHariIniAfiz';
+import { UsagiNurseMascot } from '../components/kawaii/UsagiNurseMascot';
+import { SHIFT_THEMES } from '../theme/shiftThemes';
 import { SwapOverride } from '../types/schedule';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -239,6 +243,100 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
     expect(host.querySelectorAll('[role="checkbox"]')).toHaveLength(0);
     expect(host.textContent).not.toMatch(/Checklist/i);
+
+    await act(async () => {
+      root.unmount();
+    });
+    host.remove();
+  });
+
+  it('adapts KlinikPassCard layout for 1-doctor hero, multi-doctor stacked rows, and lembur 2 slots', async () => {
+    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
+    const buf = fs.readFileSync(filePath);
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    // 1. 1 Slot 1 Dokter -> Hero Doctor
+    await act(async () => {
+      root.render(
+        <TabHariIniAfiz
+          book={book}
+          selectedDate="2026-11-11"
+          onSelectDate={() => {}}
+          selectedNurse="Afiz"
+        />
+      );
+    });
+    expect(host.querySelector('[data-testid="doctor-hero-single"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="doctor-stacked-rows"]')).toBeNull();
+    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+
+    // 2. 1 Slot 3 Dokter -> Stacked Doctor Rows
+    await act(async () => {
+      root.render(
+        <TabHariIniAfiz
+          book={book}
+          selectedDate="2026-11-10"
+          onSelectDate={() => {}}
+          selectedNurse="Afiz"
+        />
+      );
+    });
+    const stacked = host.querySelector('[data-testid="doctor-stacked-rows"]');
+    expect(stacked).not.toBeNull();
+    expect(stacked?.textContent).toContain('dr. Agus');
+    expect(stacked?.textContent).toContain('dr.Antonius');
+    expect(stacked?.textContent).toContain('dr.Wahyu Sp.BTKV');
+    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+
+    // 3. Lembur 2 Slot -> Slot 1 & Slot 2 Sub-Cards + Banner
+    await act(async () => {
+      root.render(
+        <TabHariIniAfiz
+          book={book}
+          selectedDate="2026-11-13"
+          onSelectDate={() => {}}
+          selectedNurse="Afiz"
+        />
+      );
+    });
+    expect(host.querySelector('[data-testid="lembur-banner"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="lembur-slot-1"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="lembur-slot-2"]')).not.toBeNull();
+    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+
+    await act(async () => {
+      root.unmount();
+    });
+    host.remove();
+  });
+
+  it('triggers Usagi Petting / Love Streak Mode after 3 taps', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    await act(async () => {
+      root.render(<UsagiNurseMascot theme={SHIFT_THEMES.strawberry} />);
+    });
+
+    const btn = host.querySelector('[data-testid="usagi-mascot-button"]') as HTMLButtonElement | null;
+    expect(btn).not.toBeNull();
+    expect(host.querySelector('[data-testid="usagi-love-streak"]')).toBeNull();
+
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => {
+        btn!.click();
+      });
+    }
+
+    const streakBadge = host.querySelector('[data-testid="usagi-love-streak"]');
+    expect(streakBadge).not.toBeNull();
+    expect(streakBadge?.textContent).toContain('Disayang ×3');
 
     await act(async () => {
       root.unmount();

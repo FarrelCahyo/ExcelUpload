@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { NurseDaySummary } from '../../types/schedule';
 import { getStatusDotColor, ShiftThemeToken } from '../../theme/shiftThemes';
 
@@ -30,6 +31,7 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const selectedRef = useRef<HTMLButtonElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (selectedRef.current && typeof selectedRef.current.scrollIntoView === 'function') {
@@ -46,10 +48,11 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
       {/* Quick Actions Row */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <button
+          <motion.button
             type="button"
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
             onClick={onJumpToday}
-            className="rounded-full px-3 py-1 font-display font-bold text-[11px] transition-transform active:scale-95 cursor-pointer"
+            className="rounded-full px-3 py-1 font-display font-bold text-[11px] cursor-pointer"
             style={{
               backgroundColor: theme.pillSoftBg,
               color: theme.textPrimary,
@@ -57,11 +60,12 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
             }}
           >
             Hari Ini
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
             onClick={onJumpTomorrow}
-            className="rounded-full px-3 py-1 font-display font-bold text-[11px] transition-transform active:scale-95 cursor-pointer"
+            className="rounded-full px-3 py-1 font-display font-bold text-[11px] cursor-pointer"
             style={{
               backgroundColor: theme.surfaceBg,
               color: theme.textMuted,
@@ -69,13 +73,14 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
             }}
           >
             Besok →
-          </button>
+          </motion.button>
         </div>
 
-        <button
+        <motion.button
           type="button"
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
           onClick={onToggleOvertimeFilter}
-          className="inline-flex items-center gap-1 rounded-full px-3 py-1 font-display font-bold text-[11px] transition-transform active:scale-95 cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-full px-3 py-1 font-display font-bold text-[11px] cursor-pointer"
           style={
             onlyOvertimeFilter
               ? {
@@ -92,10 +97,10 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
         >
           <Sparkles className="w-3 h-3" />
           <span>Lembur ({overtimeCount})</span>
-        </button>
+        </motion.button>
       </div>
 
-      {/* Horizontal Swipeable 7-Day Date Strip */}
+      {/* Horizontal Swipeable Date Strip */}
       <div
         ref={scrollRef}
         className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5 snap-x snap-mandatory"
@@ -108,17 +113,19 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
           const dotColor = sum ? getStatusDotColor(sum.status) : '#CBD5E1';
 
           return (
-            <button
+            <motion.button
               key={dISO}
               ref={isSelected ? selectedRef : undefined}
               type="button"
               onClick={() => onSelectDate(dISO)}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 22 }}
               aria-pressed={isSelected}
-              className="snap-center shrink-0 min-w-[48px] rounded-2xl py-2 px-2 flex flex-col items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer"
+              className="snap-center shrink-0 min-w-[48px] rounded-2xl py-2 px-2 flex flex-col items-center justify-center transition-colors duration-200 cursor-pointer"
               style={
                 isSelected
                   ? {
-                      backgroundColor: theme.highlight,
+                      background: theme.buttonGradient,
                       color: '#FFFFFF',
                       boxShadow: theme.buttonShadow,
                       transform: 'translateY(-1px)',
@@ -132,7 +139,7 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
             >
               <span
                 className="text-[10px] font-bold uppercase leading-none"
-                style={{ color: isSelected ? 'rgba(255,255,255,0.9)' : theme.textMuted }}
+                style={{ color: isSelected ? 'rgba(255,255,255,0.92)' : theme.textMuted }}
               >
                 {dayShort}
               </span>
@@ -146,7 +153,7 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
                   backgroundColor: isSelected ? '#FFFFFF' : dotColor,
                 }}
               />
-            </button>
+            </motion.button>
           );
         })}
       </div>
