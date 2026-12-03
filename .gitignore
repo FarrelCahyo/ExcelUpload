@@ -3,4 +3,6 @@ dist
 .superpowers
 .vercel
 *.local
+public/assets/kawaii/*.zip
+
 
