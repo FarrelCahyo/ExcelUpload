@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Sparkles } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   DayOffCountdown,
@@ -10,6 +10,7 @@ import {
 import { ShiftThemeToken } from '../../theme/shiftThemes';
 import { getDoctorAvatarAsset } from '../../utils/doctorAvatar';
 import { MilkCountdownWidget } from './MilkCountdownWidget';
+import { ShiftIcon, ShiftIconKind } from './ShiftIcon';
 
 interface KlinikPassCardProps {
   summary: NurseDaySummary;
@@ -44,21 +45,6 @@ function getPriorityShortLabel(source: TimePrioritySource, rawNote: string): str
   }
 }
 
-function getStatusBadgeLabel(status: NurseDaySummary['status'], baseLabel: string): string {
-  switch (status) {
-    case 'REGULER_PAGI':
-      return `☀️ ${baseLabel}`;
-    case 'REGULER_SORE':
-      return `🌙 ${baseLabel}`;
-    case 'LEMBUR_2_SLOT':
-      return `✨ ${baseLabel}`;
-    case 'CUTI_LP':
-    case 'LIBUR_OFF':
-    default:
-      return `🌿 ${baseLabel}`;
-  }
-}
-
 function parseDoctorDisplay(rawDoctor: string): { mainName: string; tags: string[] } {
   const tags: string[] = [];
   let working = rawDoctor.trim();
@@ -86,6 +72,7 @@ function parseDoctorDisplay(rawDoctor: string): { mainName: string; tags: string
 
 const DoctorSlotCard: React.FC<{
   slotTitle: string;
+  slotIconKind: ShiftIconKind;
   slotTime: string;
   doctors: string[];
   theme: ShiftThemeToken;
@@ -94,6 +81,7 @@ const DoctorSlotCard: React.FC<{
   doctorListTestId?: string;
 }> = ({
   slotTitle,
+  slotIconKind,
   slotTime,
   doctors,
   theme,
@@ -114,7 +102,10 @@ const DoctorSlotCard: React.FC<{
       className="px-3.5 py-2 flex items-center justify-between gap-2 text-[13px] font-extrabold"
       style={{ backgroundColor: theme.slotHead, color: theme.textPrimary }}
     >
-      <span>{slotTitle}</span>
+      <span className="inline-flex items-center gap-1.5">
+        <ShiftIcon kind={slotIconKind} size={18} />
+        <span>{slotTitle}</span>
+      </span>
       <span className="font-display font-bold text-[12.5px] tabular-nums opacity-90">
         {slotTime}
       </span>
@@ -239,8 +230,8 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
 
   const heroDisplayTime = useMemo(() => {
     if (isWorking && primarySlot) return `${primarySlot.effectiveTime} WIB`;
-    if (summary.status === 'CUTI_LP') return 'Cuti ✨';
-    return 'Libur ✨';
+    if (summary.status === 'CUTI_LP') return 'Cuti';
+    return 'Libur';
   }, [isWorking, primarySlot, summary.status]);
 
   const infoTaskPills = useMemo(() => {
@@ -277,31 +268,31 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
   const handleShareOrCopy = async () => {
     const dateLabel = formatFullDateID(summary.dateISO, summary.dayNameID);
     const lines: string[] = [
-      `🐰🍓 *JADWAL DINAS ${selectedNurse.toUpperCase()}*`,
-      `📅 *${dateLabel}*`,
+      `*JADWAL DINAS ${selectedNurse.toUpperCase()}*`,
+      `${dateLabel}`,
     ];
 
     if (isLembur) {
-      lines.push(`✨ *STATUS: LEMBUR (2 SLOT Pagi & Sore)*`);
+      lines.push('*STATUS: LEMBUR (2 SLOT Pagi & Sore)*');
       summary.slots.forEach((s, i) => {
         lines.push(
-          `\n*Slot ${i + 1} (${s.period === 'PAGI' ? '☀️ Pagi' : '🌙 Lembur'}) — Masuk ${s.effectiveTime} WIB*`
+          `\n*Slot ${i + 1} (${s.period === 'PAGI' ? 'Pagi' : 'Lembur'}) — Masuk ${s.effectiveTime} WIB*`
         );
-        lines.push(`🩺 Dokter: ${s.doctors.join(', ') || '-'}`);
-        if (s.tasks.length > 0) lines.push(`🍓 Info Tugas: ${s.tasks.join(', ')}`);
+        lines.push(`Dokter: ${s.doctors.join(', ') || '-'}`);
+        if (s.tasks.length > 0) lines.push(`Info Tugas: ${s.tasks.join(', ')}`);
       });
     } else if (primarySlot) {
       lines.push(
-        `${primarySlot.period === 'PAGI' ? '☀️' : '🌙'} *Masuk Jam: ${primarySlot.effectiveTime} WIB* (${primarySlot.priorityRawNote})`
+        `*Masuk Jam: ${primarySlot.effectiveTime} WIB* (${primarySlot.priorityRawNote})`
       );
-      lines.push(`🩺 *Dokter:* ${primarySlot.doctors.join(', ') || '-'}`);
+      lines.push(`*Dokter:* ${primarySlot.doctors.join(', ') || '-'}`);
       if (primarySlot.tasks.length > 0) {
-        lines.push(`🍓 *Info Tugas:* ${primarySlot.tasks.join(', ')}`);
+        lines.push(`*Info Tugas:* ${primarySlot.tasks.join(', ')}`);
       }
     } else if (summary.status === 'CUTI_LP') {
-      lines.push(`🌿 *STATUS: CUTI / LP* (${summary.leaveEntry?.rawText || 'Cuti'})`);
+      lines.push(`*STATUS: CUTI / LP* (${summary.leaveEntry?.rawText || 'Cuti'})`);
     } else {
-      lines.push(`🌿 *STATUS: LIBUR / OFF*`);
+      lines.push('*STATUS: LIBUR / OFF*');
     }
 
     const text = lines.join('\n');
@@ -374,6 +365,7 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
               >
                 {heroDisplayTime}
               </span>
+              {!isWorking && <ShiftIcon kind="cuti" size={24} />}
               {isLembur && secondarySlot && (
                 <span
                   className="rounded-full px-2.5 py-0.5 text-[11.5px] font-extrabold tabular-nums whitespace-nowrap"
@@ -390,14 +382,20 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
 
             <div className="mt-2 flex items-center flex-wrap gap-1.5">
               <span
-                className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-extrabold"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-extrabold"
                 style={{
                   backgroundColor: theme.pillSoftBg,
                   color: theme.textPrimary,
                   boxShadow: 'inset 0 1px 2px rgba(255, 255, 255, 0.9), 0 3px 8px rgba(244, 114, 182, 0.12)',
                 }}
               >
-                {getStatusBadgeLabel(summary.status, theme.statusLabel)}
+                <img
+                  src={theme.shiftIconAsset}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-[18px] h-[18px] object-contain shrink-0"
+                />
+                <span>{theme.statusLabel}</span>
               </span>
 
               {primarySlot && (
@@ -428,7 +426,7 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
               className="flex items-center gap-1.5 font-display font-bold text-xs"
               style={{ color: theme.accent }}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <ShiftIcon kind="lembur" size={18} />
               <span>Lembur 2 Slot · Semangat ya!</span>
             </div>
             <img
@@ -448,7 +446,8 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
                 key={slot.slotId}
                 testId={`lembur-slot-${sIdx + 1}`}
                 doctorListTestId="doctor-stacked-rows"
-                slotTitle={sIdx === 0 ? '☀️ Slot 1 (Pagi)' : '🌙 Slot 2 (Lembur)'}
+                slotTitle={sIdx === 0 ? 'Slot 1 (Pagi)' : 'Slot 2 (Lembur)'}
+                slotIconKind={sIdx === 0 ? 'pagi' : 'lembur'}
                 slotTime={`${slot.effectiveTime} WIB`}
                 doctors={slot.doctors}
                 theme={theme}
@@ -461,7 +460,8 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
                   ? 'doctor-hero-single'
                   : 'doctor-stacked-rows'
               }
-              slotTitle={primarySlot.period === 'PAGI' ? '☀️ Slot Pagi' : '🌙 Slot Sore'}
+              slotTitle={primarySlot.period === 'PAGI' ? 'Slot Pagi' : 'Slot Sore'}
+              slotIconKind={primarySlot.period === 'PAGI' ? 'pagi' : 'sore'}
               slotTime={`${primarySlot.effectiveTime} WIB`}
               doctors={primarySlot.doctors}
               theme={theme}
@@ -481,7 +481,10 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
                 className="px-3.5 py-2 flex items-center justify-between text-[13px] font-extrabold"
                 style={{ backgroundColor: theme.slotHead, color: theme.textPrimary }}
               >
-                <span>🌿 Hari Istirahat</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <ShiftIcon kind="cuti" size={18} />
+                  <span>Hari Istirahat</span>
+                </span>
                 <span className="font-display font-bold text-[12.5px] opacity-90">
                   Full Day
                 </span>

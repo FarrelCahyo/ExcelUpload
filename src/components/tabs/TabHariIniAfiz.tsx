@@ -10,6 +10,7 @@ import { getNextDayOffCountdown } from '../../hooks/useScheduleStore';
 import { getShiftTheme, SHIFT_THEMES, ShiftThemeToken } from '../../theme/shiftThemes';
 import { WeekStrip } from '../kawaii/WeekStrip';
 import { KlinikPassCard } from '../kawaii/KlinikPassCard';
+import { ShiftIcon } from '../kawaii/ShiftIcon';
 
 interface TabHariIniAfizProps {
   book: ParsedScheduleBook;
@@ -171,17 +172,21 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-1 text-[10px] font-display font-bold">
-            <span className="rounded-full bg-[#FFE4EE] text-[#E11D48] px-2 py-0.5">
-              🍓 {stats.lembur}x
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFE4EE] text-[#E11D48] px-2 py-0.5">
+              <ShiftIcon kind="lembur" size={14} />
+              <span>{stats.lembur}x</span>
             </span>
-            <span className="rounded-full bg-[#FEF3C7] text-[#D97706] px-2 py-0.5">
-              ☀️ {stats.pagi}x
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] text-[#D97706] px-2 py-0.5">
+              <ShiftIcon kind="pagi" size={14} />
+              <span>{stats.pagi}x</span>
             </span>
-            <span className="rounded-full bg-[#F3E8FF] text-[#7E22CE] px-2 py-0.5">
-              🌙 {stats.sore}x
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F3E8FF] text-[#7E22CE] px-2 py-0.5">
+              <ShiftIcon kind="sore" size={14} />
+              <span>{stats.sore}x</span>
             </span>
-            <span className="rounded-full bg-[#DCFCE7] text-[#15803D] px-2 py-0.5">
-              🍵 {stats.cuti}x
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] text-[#15803D] px-2 py-0.5">
+              <ShiftIcon kind="cuti" size={14} />
+              <span>{stats.cuti}x</span>
             </span>
           </div>
         </div>

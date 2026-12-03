@@ -4,6 +4,7 @@ import { NurseDaySummary, ParsedScheduleBook, SwapOverride } from '../../types/s
 import { getNurseDayView } from '../../utils/excelParser';
 import { getShiftTheme, SHIFT_THEMES, ShiftThemeToken } from '../../theme/shiftThemes';
 import { TabHariIniAfiz } from './TabHariIniAfiz';
+import { ShiftIcon, ShiftIconKind } from '../kawaii/ShiftIcon';
 
 interface TabIntipPerawatProps {
   book: ParsedScheduleBook;
@@ -243,7 +244,7 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Ketik nama perawat atau dokter..."
                 autoFocus
-                className="w-full rounded-full pl-8 pr-8 py-1.5 text-xs font-medium focus:outline-none"
+                className="w-full rounded-full pl-8 pr-8 py-2 text-[16px] font-medium focus:outline-none"
                 style={{
                   backgroundColor: theme.canvasBg,
                   color: theme.textPrimary,
@@ -278,50 +279,54 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
               <button
                 type="button"
                 onClick={() => setGroupFilter('LEMBUR')}
-                className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
                 style={
                   groupFilter === 'LEMBUR'
                     ? { backgroundColor: '#E11D48', color: '#FFFFFF' }
                     : { backgroundColor: '#FFE4EE', color: '#9F1239', border: '1px solid #FBCFE8' }
                 }
               >
-                🍓 Lembur ({groupCounts.lembur})
+                <ShiftIcon kind="lembur" size={14} />
+                <span>Lembur ({groupCounts.lembur})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setGroupFilter('PAGI')}
-                className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
                 style={
                   groupFilter === 'PAGI'
                     ? { backgroundColor: '#D97706', color: '#FFFFFF' }
                     : { backgroundColor: '#FEF3C7', color: '#4A2511', border: '1px solid #FDE68A' }
                 }
               >
-                ☀️ Pagi ({groupCounts.pagi})
+                <ShiftIcon kind="pagi" size={14} />
+                <span>Pagi ({groupCounts.pagi})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setGroupFilter('SORE')}
-                className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
                 style={
                   groupFilter === 'SORE'
                     ? { backgroundColor: '#7E22CE', color: '#FFFFFF' }
                     : { backgroundColor: '#F3E8FF', color: '#3B1754', border: '1px solid #DDD6FE' }
                 }
               >
-                🌙 Sore ({groupCounts.sore})
+                <ShiftIcon kind="sore" size={14} />
+                <span>Sore ({groupCounts.sore})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setGroupFilter('OFF')}
-                className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
                 style={
                   groupFilter === 'OFF'
                     ? { backgroundColor: '#15803D', color: '#FFFFFF' }
                     : { backgroundColor: '#DCFCE7', color: '#143D2B', border: '1px solid #A7F3D0' }
                 }
               >
-                🍵 Cuti/Off ({groupCounts.off})
+                <ShiftIcon kind="cuti" size={14} />
+                <span>Cuti/Off ({groupCounts.off})</span>
               </button>
             </div>
 
@@ -332,14 +337,19 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
                 const isSelected = nurse.toLowerCase() === peekedNurse.toLowerCase();
 
                 let badgeText = 'Off';
+                let badgeKind: ShiftIconKind = 'cuti';
                 if (sum?.status === 'LEMBUR_2_SLOT') {
-                  badgeText = `🍓 ${sum.slots[0]?.effectiveTime}+${sum.slots[1]?.effectiveTime}`;
+                  badgeKind = 'lembur';
+                  badgeText = `${sum.slots[0]?.effectiveTime}+${sum.slots[1]?.effectiveTime}`;
                 } else if (sum?.status === 'REGULER_PAGI') {
-                  badgeText = `☀️ ${sum.slots[0]?.effectiveTime}`;
+                  badgeKind = 'pagi';
+                  badgeText = sum.slots[0]?.effectiveTime || '';
                 } else if (sum?.status === 'REGULER_SORE') {
-                  badgeText = `🌙 ${sum.slots[0]?.effectiveTime}`;
+                  badgeKind = 'sore';
+                  badgeText = sum.slots[0]?.effectiveTime || '';
                 } else if (sum?.status === 'CUTI_LP') {
-                  badgeText = `🍵 ${sum.leaveEntry?.rawText || 'Cuti'}`;
+                  badgeKind = 'cuti';
+                  badgeText = sum.leaveEntry?.rawText || 'Cuti';
                 }
 
                 const previewDoc =
@@ -366,13 +376,14 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
                         {nurse}
                       </div>
                       <span
-                        className="inline-block rounded-full px-1.5 py-0.2 text-[9px] font-bold mt-0.5"
+                        className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold mt-0.5"
                         style={{
                           backgroundColor: nTheme.pillSoftBg,
                           color: nTheme.accent,
                         }}
                       >
-                        {badgeText}
+                        <ShiftIcon kind={badgeKind} size={13} />
+                        <span>{badgeText}</span>
                       </span>
                     </div>
                     {previewDoc && (

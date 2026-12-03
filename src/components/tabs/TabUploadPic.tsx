@@ -290,7 +290,7 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             aria-label="Tanggal Tukar Slot"
             value={swapDate}
             onChange={(e) => setSwapDate(e.target.value)}
-            className="rounded-[14px] px-3 py-2 text-xs font-semibold focus:outline-none"
+            className="rounded-[14px] px-3 py-2 text-[16px] font-semibold focus:outline-none"
             style={{
               backgroundColor: theme.canvasBg,
               color: theme.textPrimary,
@@ -308,7 +308,7 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             aria-label="Slot yang Ditukar"
             value={activeSlotId}
             onChange={(e) => setSwapSlotId(e.target.value)}
-            className="rounded-[14px] px-3 py-2 text-xs font-semibold focus:outline-none"
+            className="rounded-[14px] px-3 py-2 text-[16px] font-semibold focus:outline-none"
             style={{
               backgroundColor: theme.canvasBg,
               color: theme.textPrimary,
@@ -326,7 +326,7 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             aria-label="Pengganti Perawat"
             value={otherNurses.includes(swapToNurse) ? swapToNurse : otherNurses[0] || ''}
             onChange={(e) => setSwapToNurse(e.target.value)}
-            className="rounded-[14px] px-3 py-2 text-xs font-semibold focus:outline-none"
+            className="rounded-[14px] px-3 py-2 text-[16px] font-semibold focus:outline-none"
             style={{
               backgroundColor: theme.canvasBg,
               color: theme.textPrimary,
@@ -345,7 +345,7 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             value={swapNote}
             onChange={(e) => setSwapNote(e.target.value)}
             placeholder="Catatan tukar (opsional)..."
-            className="rounded-[14px] px-3 py-2 text-xs font-medium focus:outline-none"
+            className="rounded-[14px] px-3 py-2 text-[16px] font-medium focus:outline-none"
             style={{
               backgroundColor: theme.canvasBg,
               color: theme.textPrimary,

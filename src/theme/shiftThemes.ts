@@ -8,6 +8,7 @@ export interface ShiftThemeToken {
   statusLabel: string;
   mood: UsagiMood;
   usagiAsset: string;
+  shiftIconAsset: string;
   skyFrom: string;
   skyTo: string;
   canvasBg: string;
@@ -39,6 +40,7 @@ export const SHIFT_THEMES: Record<ShiftThemeToken['id'], ShiftThemeToken> = {
     statusLabel: 'Shift Pagi',
     mood: 'sunny',
     usagiAsset: '/assets/kawaii/usagi-sunny.webp',
+    shiftIconAsset: '/assets/kawaii/shift-pagi.webp',
     skyFrom: '#FFF3D6',
     skyTo: '#FFD9E4',
     canvasBg: '#FFF9F7',
@@ -70,6 +72,7 @@ export const SHIFT_THEMES: Record<ShiftThemeToken['id'], ShiftThemeToken> = {
     statusLabel: 'Shift Sore',
     mood: 'moon',
     usagiAsset: '/assets/kawaii/usagi-moon.webp',
+    shiftIconAsset: '/assets/kawaii/shift-sore.webp',
     skyFrom: '#F3E4FF',
     skyTo: '#FFDDF0',
     canvasBg: '#FCF8FF',
@@ -101,6 +104,7 @@ export const SHIFT_THEMES: Record<ShiftThemeToken['id'], ShiftThemeToken> = {
     statusLabel: 'Lembur 2 Slot',
     mood: 'lembur',
     usagiAsset: '/assets/kawaii/usagi-lembur.webp',
+    shiftIconAsset: '/assets/kawaii/shift-lembur.webp',
     skyFrom: '#FFE0EC',
     skyTo: '#FFB8D2',
     canvasBg: '#FFF5F8',
@@ -132,6 +136,7 @@ export const SHIFT_THEMES: Record<ShiftThemeToken['id'], ShiftThemeToken> = {
     statusLabel: 'Cuti / LP',
     mood: 'sleepy',
     usagiAsset: '/assets/kawaii/usagi-sleepy.webp',
+    shiftIconAsset: '/assets/kawaii/shift-cuti.webp',
     skyFrom: '#E6FAF0',
     skyTo: '#FFE6F0',
     canvasBg: '#F8FDFB',

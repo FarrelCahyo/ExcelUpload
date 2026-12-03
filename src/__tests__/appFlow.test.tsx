@@ -19,7 +19,11 @@ import {
   useScheduleStore,
 } from '../hooks/useScheduleStore';
 import { TabHariIniAfiz } from '../components/tabs/TabHariIniAfiz';
+import { TabCekDokter } from '../components/tabs/TabCekDokter';
+import { TabIntipPerawat } from '../components/tabs/TabIntipPerawat';
+import { TabUploadPic } from '../components/tabs/TabUploadPic';
 import { UsagiNurseMascot } from '../components/kawaii/UsagiNurseMascot';
+import { WeekStrip } from '../components/kawaii/WeekStrip';
 import { FloatingDock } from '../components/layout/FloatingDock';
 import { SHIFT_THEMES } from '../theme/shiftThemes';
 import { getDoctorAvatarAsset } from '../utils/doctorAvatar';
@@ -413,6 +417,136 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     expect(dockSrcs).toContain('/assets/kawaii/dock-stethoscope.webp');
     expect(dockSrcs).toContain('/assets/kawaii/dock-nurses.webp');
     expect(dockSrcs).toContain('/assets/kawaii/dock-upload.webp');
+
+    await act(async () => {
+      root.unmount();
+    });
+    host.remove();
+  });
+
+  it('keeps WeekStrip centered on selected far-right date, uses 16px inputs, and renders shift-*.webp without shift emojis', async () => {
+    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
+    const buf = fs.readFileSync(filePath);
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
+    const dates = Object.keys(book.dates).sort();
+    const nurseDays = Object.fromEntries(dates.map((d) => [d, getNurseDayView(book, d, 'Afiz')]));
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    const scrollCalls: Array<ScrollToOptions | undefined> = [];
+    const origScrollTo = Element.prototype.scrollTo;
+    Element.prototype.scrollTo = function (opts?: ScrollToOptions) {
+      scrollCalls.push(opts);
+    } as typeof Element.prototype.scrollTo;
+
+    try {
+      await act(async () => {
+        root.render(
+          <WeekStrip
+            dates={dates}
+            selectedDate="2026-11-08"
+            onSelectDate={() => {}}
+            nurseAllDays={nurseDays}
+            theme={SHIFT_THEMES.strawberry}
+            overtimeCount={5}
+            onlyOvertimeFilter={false}
+            onToggleOvertimeFilter={() => {}}
+            onJumpToday={() => {}}
+            onJumpTomorrow={() => {}}
+          />
+        );
+      });
+
+      const scroller = host.querySelector('[data-testid="week-strip-scroll"]') as HTMLDivElement;
+      const farRightBtn = host.querySelector('[data-date-iso="2026-11-23"]') as HTMLButtonElement;
+      Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 360 });
+      Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 1200 });
+      Object.defineProperty(farRightBtn, 'offsetLeft', { configurable: true, value: 800 });
+      Object.defineProperty(farRightBtn, 'clientWidth', { configurable: true, value: 47 });
+
+      await act(async () => {
+        root.render(
+          <WeekStrip
+            dates={dates}
+            selectedDate="2026-11-23"
+            onSelectDate={() => {}}
+            nurseAllDays={nurseDays}
+            theme={SHIFT_THEMES.strawberry}
+            overtimeCount={5}
+            onlyOvertimeFilter={false}
+            onToggleOvertimeFilter={() => {}}
+            onJumpToday={() => {}}
+            onJumpTomorrow={() => {}}
+          />
+        );
+      });
+
+      const lastCall = scrollCalls[scrollCalls.length - 1];
+      expect(lastCall?.behavior).toBe('smooth');
+      expect((lastCall?.left ?? 0)).toBeGreaterThan(500);
+    } finally {
+      Element.prototype.scrollTo = origScrollTo;
+    }
+
+    // Shift WebP assets rendered & zero system shift emojis across Hari Ini, Cek Dokter, Intip Perawat & Upload
+    await act(async () => {
+      root.render(
+        <>
+          <TabHariIniAfiz
+            book={book}
+            selectedDate="2026-11-13"
+            onSelectDate={() => {}}
+            selectedNurse="Afiz"
+          />
+          <TabCekDokter
+            book={book}
+            selectedDate="2026-11-13"
+            onSelectDate={() => {}}
+            swaps={[]}
+            onInspectNurse={() => {}}
+          />
+          <TabIntipPerawat
+            book={book}
+            selectedDate="2026-11-13"
+            onSelectDate={() => {}}
+            peekedNurse="Lulut"
+            onSelectPeekedNurse={() => {}}
+          />
+          <TabUploadPic
+            book={book}
+            periodBadge="NOVEMBER 2026"
+            selectedDate="2026-11-13"
+            selectedNurse="Afiz"
+            swaps={[]}
+            onUploadFile={async () => {}}
+            onClearSchedule={() => {}}
+            onAddSwap={() => {}}
+            onRemoveSwap={() => {}}
+            onClearSwaps={() => {}}
+            isLoading={false}
+          />
+        </>
+      );
+    });
+
+    const renderedSrcs = Array.from(host.querySelectorAll('img')).map((img) => img.getAttribute('src'));
+    expect(renderedSrcs).toContain('/assets/kawaii/shift-pagi.webp');
+    expect(renderedSrcs).toContain('/assets/kawaii/shift-sore.webp');
+    expect(renderedSrcs).toContain('/assets/kawaii/shift-lembur.webp');
+    expect(renderedSrcs).toContain('/assets/kawaii/shift-cuti.webp');
+
+    const text = host.textContent || '';
+    expect(text).not.toMatch(/[☀️🌙✨🔥🎉🛌🌴⚡]/u);
+
+    // Every visible form control enforces >= 16px utility to prevent iOS Safari auto-zoom
+    const controls = Array.from(host.querySelectorAll('input:not([type="file"]), select'));
+    expect(controls.length).toBeGreaterThanOrEqual(4);
+    for (const el of controls) {
+      expect(el.className).toContain('text-[16px]');
+    }
 
     await act(async () => {
       root.unmount();

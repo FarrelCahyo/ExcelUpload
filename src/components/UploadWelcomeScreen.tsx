@@ -100,7 +100,7 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
                 className="mt-1.5 text-xs font-bold"
                 style={{ color: theme.textMuted }}
               >
-                Asisten Jadwal Dinas Klinik Afiz ✨
+                Asisten Jadwal Dinas Klinik Afiz
               </p>
             </div>
           </div>

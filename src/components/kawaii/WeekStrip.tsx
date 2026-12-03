@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { Sparkles } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { NurseDaySummary } from '../../types/schedule';
 import { getStatusDotColor, ShiftThemeToken } from '../../theme/shiftThemes';
+import { ShiftIcon } from './ShiftIcon';
 
 interface WeekStripProps {
   dates: string[];
@@ -30,18 +30,30 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
   onJumpTomorrow,
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const selectedRef = useRef<HTMLButtonElement | null>(null);
+  const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const isFirstMountRef = useRef(true);
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (selectedRef.current && typeof selectedRef.current.scrollIntoView === 'function') {
-      selectedRef.current.scrollIntoView({
-        behavior: 'smooth',
-        inline: 'center',
-        block: 'nearest',
+    const container = scrollRef.current;
+    const btn = buttonRefs.current[selectedDate];
+    if (!container || !btn) return;
+
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    const rawTarget = btn.offsetLeft - container.clientWidth / 2 + btn.clientWidth / 2;
+    const targetLeft = Math.min(maxScroll > 0 ? maxScroll : Math.max(0, rawTarget), Math.max(0, rawTarget));
+
+    if (typeof container.scrollTo === 'function') {
+      container.scrollTo({
+        left: targetLeft,
+        behavior: isFirstMountRef.current ? 'auto' : 'smooth',
       });
+    } else {
+      container.scrollLeft = targetLeft;
     }
-  }, [selectedDate]);
+
+    isFirstMountRef.current = false;
+  }, [selectedDate, dates.length]);
 
   return (
     <section aria-label="Pemilih Tanggal Mingguan" className="space-y-2.5">
@@ -82,7 +94,7 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
           type="button"
           whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
           onClick={onToggleOvertimeFilter}
-          className="inline-flex items-center gap-1 rounded-full px-3 py-1 font-display font-bold text-[11px] cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display font-bold text-[11px] cursor-pointer"
           style={
             onlyOvertimeFilter
               ? {
@@ -99,15 +111,16 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
                 }
           }
         >
-          <Sparkles className="w-3 h-3" />
+          <ShiftIcon kind="lembur" size={16} />
           <span>Lembur ({overtimeCount})</span>
         </motion.button>
       </div>
 
-      {/* Horizontal Swipeable Tactile Plush 3D Date Strip */}
+      {/* Horizontal Swipeable Tactile Plush 3D Date Strip (relative keeps offsetLeft exact) */}
       <div
         ref={scrollRef}
-        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 pb-2 px-0.5 snap-x snap-mandatory"
+        data-testid="week-strip-scroll"
+        className="relative flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 pb-2 px-0.5"
       >
         {dates.map((dISO) => {
           const sum = nurseAllDays[dISO];
@@ -119,13 +132,16 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
           return (
             <motion.button
               key={dISO}
-              ref={isSelected ? selectedRef : undefined}
+              ref={(el) => {
+                buttonRefs.current[dISO] = el;
+              }}
               type="button"
               onClick={() => onSelectDate(dISO)}
               whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 360, damping: 20 }}
               aria-pressed={isSelected}
-              className="snap-center shrink-0 min-w-[47px] rounded-[16px] pt-[7px] pb-1.5 px-1 flex flex-col items-center justify-center gap-[1px] cursor-pointer"
+              data-date-iso={dISO}
+              className="shrink-0 min-w-[47px] rounded-[16px] pt-[7px] pb-1.5 px-1 flex flex-col items-center justify-center gap-[1px] cursor-pointer"
               style={
                 isSelected
                   ? {

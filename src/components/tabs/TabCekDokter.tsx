@@ -4,6 +4,7 @@ import { ParsedScheduleBook, SwapOverride } from '../../types/schedule';
 import { applySwapsToDayAssignments } from '../../utils/excelParser';
 import { SHIFT_THEMES, ShiftThemeToken } from '../../theme/shiftThemes';
 import { getDoctorAvatarAsset } from '../../utils/doctorAvatar';
+import { ShiftIcon } from '../kawaii/ShiftIcon';
 
 interface TabCekDokterProps {
   book: ParsedScheduleBook;
@@ -82,7 +83,7 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
             aria-label="Pilih Tanggal Direktori"
             value={selectedDate}
             onChange={(e) => onSelectDate(e.target.value)}
-            className="shrink-0 rounded-full px-3 py-1.5 font-display font-bold text-[11px] focus:outline-none cursor-pointer"
+            className="shrink-0 rounded-full px-3 py-1 font-display font-bold text-[16px] leading-tight focus:outline-none cursor-pointer"
             style={{
               backgroundColor: theme.pillSoftBg,
               color: theme.textPrimary,
@@ -108,7 +109,7 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama dokter, asisten, atau tugas..."
-            className="w-full rounded-[16px] pl-10 pr-9 py-2 text-xs font-medium focus:outline-none transition-colors"
+            className="w-full rounded-[16px] pl-10 pr-9 py-2 text-[16px] font-medium focus:outline-none transition-colors"
             style={{
               backgroundColor: theme.canvasBg,
               color: theme.textPrimary,
@@ -155,7 +156,7 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
             <button
               type="button"
               onClick={() => setPeriodFilter('PAGI')}
-              className="rounded-full px-3 py-1 text-[11px] font-display font-bold transition cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-display font-bold transition cursor-pointer"
               style={
                 periodFilter === 'PAGI'
                   ? { backgroundColor: '#D97706', color: '#FFFFFF' }
@@ -166,12 +167,13 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
                     }
               }
             >
-              ☀️ Pagi
+              <ShiftIcon kind="pagi" size={16} />
+              <span>Pagi</span>
             </button>
             <button
               type="button"
               onClick={() => setPeriodFilter('SORE')}
-              className="rounded-full px-3 py-1 text-[11px] font-display font-bold transition cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-display font-bold transition cursor-pointer"
               style={
                 periodFilter === 'SORE'
                   ? { backgroundColor: '#7E22CE', color: '#FFFFFF' }
@@ -182,7 +184,8 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
                     }
               }
             >
-              🌙 Sore
+              <ShiftIcon kind="sore" size={16} />
+              <span>Sore</span>
             </button>
           </div>
 

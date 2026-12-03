@@ -302,6 +302,24 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
                 <span>Ganti File</span>
               </button>
 
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-display font-extrabold whitespace-nowrap"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.86)',
+                  color: theme.textPrimary,
+                  border: '1px solid rgba(255, 255, 255, 0.94)',
+                  boxShadow: `inset 0 1px 2px #FFFFFF, 0 4px 10px ${theme.cardGlow}`,
+                }}
+              >
+                <img
+                  src={theme.shiftIconAsset}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-4 h-4 object-contain shrink-0"
+                />
+                <span>{theme.statusLabel}</span>
+              </span>
+
               {!isAfiz && (
                 <button
                   type="button"
@@ -323,7 +341,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
                 className="mt-1.5 text-[11px] font-bold whitespace-nowrap"
                 style={{ color: theme.textMuted }}
               >
-                Intip Jadwal {activeNurse} ✨
+                Intip Jadwal {activeNurse}
               </p>
             )}
           </div>
