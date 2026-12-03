@@ -53,6 +53,23 @@ export interface ParsedScheduleBook {
   headOfUnit: string;
 }
 
+export interface ActiveScheduleState {
+  fileName: string;
+  uploadedAt: string;
+  dateRange: {
+    start: string;
+    end: string;
+  };
+  book: ParsedScheduleBook;
+}
+
+export interface DayOffCountdown {
+  days: number;
+  targetDate: string;
+  label: string;
+  isTodayOff: boolean;
+}
+
 export interface SwapOverride {
   id: string;
   dateISO: string;
@@ -75,4 +92,3 @@ export interface NurseDaySummary {
   sharedTasks: string[];
   isCasePresentationDay: boolean;
 }
-

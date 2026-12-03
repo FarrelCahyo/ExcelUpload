@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Search, ChevronDown, ChevronUp, X, Star } from 'lucide-react';
-import { NurseDaySummary, ParsedScheduleBook } from '../../types/schedule';
+import { NurseDaySummary, ParsedScheduleBook, SwapOverride } from '../../types/schedule';
 import { getNurseDayView } from '../../utils/excelParser';
-import { BunnyNurseAvatar } from '../kawaii/UsagiMascots';
+import { getShiftTheme, SHIFT_THEMES, ShiftThemeToken } from '../../theme/shiftThemes';
 import { TabHariIniAfiz } from './TabHariIniAfiz';
 
 interface TabIntipPerawatProps {
@@ -11,11 +11,13 @@ interface TabIntipPerawatProps {
   onSelectDate: (dateISO: string) => void;
   peekedNurse: string;
   onSelectPeekedNurse: (nurse: string) => void;
+  swaps?: SwapOverride[];
+  theme?: ShiftThemeToken;
 }
 
 type NurseGroupFilter = 'ALL' | 'LEMBUR' | 'PAGI' | 'SORE' | 'OFF';
 
-const STORAGE_KEY_RECENT_PEEK = 'Sheyla_recent_peek_nurses_v1';
+const STORAGE_KEY_RECENT_PEEK = 'sheyla_recent_peek_nurses_v2';
 
 export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
   book,
@@ -23,6 +25,8 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
   onSelectDate,
   peekedNurse,
   onSelectPeekedNurse,
+  swaps = [],
+  theme = SHIFT_THEMES.strawberry,
 }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -44,10 +48,10 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
   const summariesByNurse = useMemo(() => {
     const map: Record<string, NurseDaySummary> = {};
     for (const n of otherNurses) {
-      map[n] = getNurseDayView(book, selectedDate, n);
+      map[n] = getNurseDayView(book, selectedDate, n, swaps);
     }
     return map;
-  }, [book, selectedDate, otherNurses]);
+  }, [book, selectedDate, otherNurses, swaps]);
 
   const groupCounts = useMemo(() => {
     let lembur = 0;
@@ -112,21 +116,33 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
   }, [otherNurses, summariesByNurse, groupFilter, searchQuery]);
 
   return (
-    <div className="space-y-3">
-      {/* SMART COMPACT BUNNY NURSE PICKER */}
+    <div className="space-y-4">
       <section
-        aria-label="Pemilih Rekan Perawat Kelinci"
-        className="bg-white rounded-[20px] border border-[#FBCFE8] shadow-cloud p-3"
+        aria-label="Pemilih Rekan Perawat"
+        className="rounded-[24px] p-3.5"
+        style={{
+          backgroundColor: theme.surfaceBg,
+          border: `1.5px solid ${theme.borderCard}`,
+          boxShadow: theme.tonalShadow,
+        }}
       >
-        <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <BunnyNurseAvatar mood="happy" size={30} />
+            <img
+              src={theme.usagiAsset}
+              alt=""
+              aria-hidden="true"
+              className="w-8 h-8 object-contain shrink-0"
+            />
             <div className="min-w-0">
-              <h1 className="font-display text-xs sm:text-sm font-bold text-[#4A1525] truncate">
-                🐰🌸 Intip Jadwal: <span className="text-[#FF4D79]">{peekedNurse}</span>
-              </h1>
-              <p className="text-[10px] text-[#7A2841] truncate">
-                Geser nama di bawah atau tap Cari ({otherNurses.length} teman)
+              <h2
+                className="font-display text-sm font-bold truncate"
+                style={{ color: theme.textPrimary }}
+              >
+                Intip Jadwal: <span style={{ color: theme.accent }}>{peekedNurse}</span>
+              </h2>
+              <p className="text-[10px] truncate" style={{ color: theme.textMuted }}>
+                Pilih cepat di bawah atau filter {otherNurses.length} perawat
               </p>
             </div>
           </div>
@@ -134,40 +150,36 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
           <button
             type="button"
             onClick={() => setIsDrawerOpen((prev) => !prev)}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-display font-bold text-[11px] transition cursor-pointer ${
+            className="shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1.5 font-display font-bold text-[11px] transition cursor-pointer"
+            style={
               isDrawerOpen
-                ? 'bg-[#4A1525] text-white border-[#4A1525]'
-                : 'bg-[#FFE2EE] hover:bg-[#FF4D79] hover:text-white text-[#9F1239] border-[#F472B6]'
-            }`}
+                ? { backgroundColor: theme.textPrimary, color: '#FFFFFF' }
+                : {
+                    backgroundColor: theme.pillSoftBg,
+                    color: theme.accent,
+                    border: `1px solid ${theme.borderCard}`,
+                  }
+            }
           >
             <Search className="w-3 h-3" />
-            <span>{isDrawerOpen ? 'Tutup' : `Cari (${otherNurses.length})`}</span>
-            {isDrawerOpen ? (
-              <ChevronUp className="w-3 h-3" />
-            ) : (
-              <ChevronDown className="w-3 h-3" />
-            )}
+            <span>{isDrawerOpen ? 'Tutup' : `Filter (${otherNurses.length})`}</span>
+            {isDrawerOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </button>
         </div>
 
-        {/* 1-Line Horizontal Quick Carousel */}
+        {/* Horizontal Carousel */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
           {quickStripNurses.map((nurse) => {
             const isSelected = nurse.toLowerCase() === peekedNurse.toLowerCase();
             const isRecent = recentNurses.some((r) => r.toLowerCase() === nurse.toLowerCase());
             const sum = summariesByNurse[nurse];
+            const nTheme = sum ? getShiftTheme(sum.status) : SHIFT_THEMES.matcha;
 
-            let statusIcon = '🍵';
             let timeHint = sum?.leaveEntry ? sum.leaveEntry.type : 'Off';
             if (sum?.status === 'LEMBUR_2_SLOT') {
-              statusIcon = '🍓';
               timeHint = `${sum.slots[0]?.effectiveTime.slice(0, 2)}+${sum.slots[1]?.effectiveTime.slice(0, 2)}`;
-            } else if (sum?.status === 'REGULER_PAGI') {
-              statusIcon = '☀️';
-              timeHint = sum.slots[0]?.effectiveTime || 'Pagi';
-            } else if (sum?.status === 'REGULER_SORE') {
-              statusIcon = '🌙';
-              timeHint = sum.slots[0]?.effectiveTime || 'Sore';
+            } else if (sum?.status === 'REGULER_PAGI' || sum?.status === 'REGULER_SORE') {
+              timeHint = sum.slots[0]?.effectiveTime || '';
             }
 
             return (
@@ -175,35 +187,37 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
                 key={nurse}
                 type="button"
                 onClick={() => handlePickNurse(nurse)}
-                className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 transition cursor-pointer ${
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-[14px] px-2.5 py-1.5 transition-transform active:scale-95 cursor-pointer"
+                style={
                   isSelected
-                    ? 'bg-[#FF4D79] text-white border-[#4A1525] shadow-2xs'
-                    : 'bg-[#FFF5F8] hover:bg-[#FFE2EE] text-[#4A1525] border-[#FBCFE8]'
-                }`}
+                    ? {
+                        backgroundColor: theme.accent,
+                        color: '#FFFFFF',
+                        boxShadow: theme.buttonShadow,
+                      }
+                    : {
+                        backgroundColor: theme.canvasBg,
+                        color: theme.textPrimary,
+                        border: `1px solid ${theme.borderCard}`,
+                      }
+                }
               >
-                <BunnyNurseAvatar
-                  size={20}
-                  mood={
-                    sum?.status === 'LEMBUR_2_SLOT'
-                      ? 'lembur'
-                      : sum?.status === 'CUTI_LP'
-                      ? 'sleepy'
-                      : 'happy'
-                  }
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: isSelected ? '#FFFFFF' : nTheme.dotColor }}
                 />
                 <div className="text-left">
                   <div className="flex items-center gap-0.5 font-display font-bold text-[11px] leading-none">
                     <span>{nurse}</span>
                     {isRecent && !isSelected && (
-                      <Star className="w-2 h-2 fill-[#F59E0B] text-[#F59E0B]" />
+                      <Star className="w-2.5 h-2.5 fill-[#F59E0B] text-[#F59E0B]" />
                     )}
                   </div>
                   <div
-                    className={`text-[9px] font-semibold tabular-nums mt-0.5 leading-none ${
-                      isSelected ? 'text-white/90' : 'text-[#7A2841]'
-                    }`}
+                    className="text-[9px] font-semibold tabular-nums mt-0.5 leading-none"
+                    style={{ color: isSelected ? 'rgba(255,255,255,0.9)' : theme.textMuted }}
                   >
-                    {statusIcon} {timeHint}
+                    {timeHint}
                   </div>
                 </div>
               </button>
@@ -211,24 +225,36 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
           })}
         </div>
 
-        {/* EXPANDABLE DRAWER */}
+        {/* Expandable Filter Drawer */}
         {isDrawerOpen && (
-          <div className="mt-2.5 pt-2.5 border-t border-[#FFE2EE] space-y-2">
+          <div
+            className="mt-3 pt-3 border-t space-y-2.5"
+            style={{ borderColor: theme.pillSoftBorder }}
+          >
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#FF4D79] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search
+                className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2"
+                style={{ color: theme.accent }}
+              />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ketik nama teman atau dokter hari ini..."
+                placeholder="Ketik nama perawat atau dokter..."
                 autoFocus
-                className="w-full rounded-full bg-[#FFF5F8] border border-[#FBCFE8] focus:border-[#FF4D79] focus:bg-white pl-8 pr-8 py-1.5 text-xs font-medium text-[#4A1525] focus:outline-none"
+                className="w-full rounded-full pl-8 pr-8 py-1.5 text-xs font-medium focus:outline-none"
+                style={{
+                  backgroundColor: theme.canvasBg,
+                  color: theme.textPrimary,
+                  border: `1px solid ${theme.borderCard}`,
+                }}
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7A2841] hover:text-[#FF4D79] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                  style={{ color: theme.textMuted }}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -239,55 +265,60 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
               <button
                 type="button"
                 onClick={() => setGroupFilter('ALL')}
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold border transition cursor-pointer ${
+                className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
+                style={
                   groupFilter === 'ALL'
-                    ? 'bg-[#FF4D79] text-white border-[#FF4D79]'
-                    : 'bg-[#FFF5F8] text-[#4A1525] border-[#FBCFE8]'
-                }`}
+                    ? { backgroundColor: theme.accent, color: '#FFFFFF' }
+                    : { backgroundColor: theme.canvasBg, color: theme.textPrimary, border: `1px solid ${theme.borderCard}` }
+                }
               >
                 Semua ({otherNurses.length})
               </button>
               <button
                 type="button"
                 onClick={() => setGroupFilter('LEMBUR')}
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold border transition cursor-pointer ${
+                className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
+                style={
                   groupFilter === 'LEMBUR'
-                    ? 'bg-[#E11D48] text-white border-[#E11D48]'
-                    : 'bg-[#FFD6E4]/70 text-[#9F1239] border-[#F9A8D4]'
-                }`}
+                    ? { backgroundColor: '#E11D48', color: '#FFFFFF' }
+                    : { backgroundColor: '#FFE4EE', color: '#9F1239', border: '1px solid #FBCFE8' }
+                }
               >
                 🍓 Lembur ({groupCounts.lembur})
               </button>
               <button
                 type="button"
                 onClick={() => setGroupFilter('PAGI')}
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold border transition cursor-pointer ${
+                className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
+                style={
                   groupFilter === 'PAGI'
-                    ? 'bg-[#F59E0B] text-white border-[#F59E0B]'
-                    : 'bg-[#FFF3C4] text-[#92400E] border-[#FDE68A]'
-                }`}
+                    ? { backgroundColor: '#D97706', color: '#FFFFFF' }
+                    : { backgroundColor: '#FEF3C7', color: '#4A2511', border: '1px solid #FDE68A' }
+                }
               >
                 ☀️ Pagi ({groupCounts.pagi})
               </button>
               <button
                 type="button"
                 onClick={() => setGroupFilter('SORE')}
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold border transition cursor-pointer ${
+                className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
+                style={
                   groupFilter === 'SORE'
-                    ? 'bg-[#7E22CE] text-white border-[#7E22CE]'
-                    : 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
-                }`}
+                    ? { backgroundColor: '#7E22CE', color: '#FFFFFF' }
+                    : { backgroundColor: '#F3E8FF', color: '#3B1754', border: '1px solid #DDD6FE' }
+                }
               >
                 🌙 Sore ({groupCounts.sore})
               </button>
               <button
                 type="button"
                 onClick={() => setGroupFilter('OFF')}
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold border transition cursor-pointer ${
+                className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold cursor-pointer"
+                style={
                   groupFilter === 'OFF'
-                    ? 'bg-[#15803D] text-white border-[#15803D]'
-                    : 'bg-[#DCFCE7] text-[#14532D] border-[#86EFAC]'
-                }`}
+                    ? { backgroundColor: '#15803D', color: '#FFFFFF' }
+                    : { backgroundColor: '#DCFCE7', color: '#143D2B', border: '1px solid #A7F3D0' }
+                }
               >
                 🍵 Cuti/Off ({groupCounts.off})
               </button>
@@ -296,22 +327,18 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-56 overflow-y-auto pr-0.5">
               {filteredDrawerNurses.map((nurse) => {
                 const sum = summariesByNurse[nurse];
+                const nTheme = sum ? getShiftTheme(sum.status) : SHIFT_THEMES.matcha;
                 const isSelected = nurse.toLowerCase() === peekedNurse.toLowerCase();
 
                 let badgeText = 'Off';
-                let badgeBg = 'bg-[#FFF5F8] text-[#7A2841]';
                 if (sum?.status === 'LEMBUR_2_SLOT') {
                   badgeText = `🍓 ${sum.slots[0]?.effectiveTime}+${sum.slots[1]?.effectiveTime}`;
-                  badgeBg = 'bg-[#FFD6E4] text-[#9F1239]';
                 } else if (sum?.status === 'REGULER_PAGI') {
                   badgeText = `☀️ ${sum.slots[0]?.effectiveTime}`;
-                  badgeBg = 'bg-[#FFF3C4] text-[#92400E]';
                 } else if (sum?.status === 'REGULER_SORE') {
                   badgeText = `🌙 ${sum.slots[0]?.effectiveTime}`;
-                  badgeBg = 'bg-[#F3E8FF] text-[#6B21A8]';
                 } else if (sum?.status === 'CUTI_LP') {
                   badgeText = `🍵 ${sum.leaveEntry?.rawText || 'Cuti'}`;
-                  badgeBg = 'bg-[#DCFCE7] text-[#15803D]';
                 }
 
                 const previewDoc =
@@ -322,37 +349,37 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
                     key={nurse}
                     type="button"
                     onClick={() => handlePickNurse(nurse)}
-                    className={`rounded-xl border p-2 text-left transition cursor-pointer flex flex-col justify-between ${
-                      isSelected
-                        ? 'bg-[#FFE2EE] border-[#FF4D79]'
-                        : 'bg-[#FFF9FB] hover:bg-[#FFE2EE]/50 border-[#FBCFE8]'
-                    }`}
+                    className="rounded-[14px] p-2 text-left transition cursor-pointer flex flex-col justify-between"
+                    style={{
+                      backgroundColor: isSelected ? theme.pillSoftBg : theme.canvasBg,
+                      border: isSelected
+                        ? `1.5px solid ${theme.accent}`
+                        : `1px solid ${theme.borderCard}`,
+                    }}
                   >
-                    <div className="flex items-center gap-1.5">
-                      <BunnyNurseAvatar
-                        size={22}
-                        mood={
-                          sum?.status === 'LEMBUR_2_SLOT'
-                            ? 'lembur'
-                            : sum?.status === 'CUTI_LP'
-                            ? 'sleepy'
-                            : 'happy'
-                        }
-                      />
-                      <div className="min-w-0">
-                        <div className="font-display font-bold text-xs text-[#4A1525] truncate">
-                          {nurse}
-                        </div>
-                        <span
-                          className={`inline-block rounded-full px-1.5 py-0.2 text-[9px] font-bold ${badgeBg}`}
-                        >
-                          {badgeText}
-                        </span>
+                    <div className="min-w-0">
+                      <div
+                        className="font-display font-bold text-xs truncate"
+                        style={{ color: theme.textPrimary }}
+                      >
+                        {nurse}
                       </div>
+                      <span
+                        className="inline-block rounded-full px-1.5 py-0.2 text-[9px] font-bold mt-0.5"
+                        style={{
+                          backgroundColor: nTheme.pillSoftBg,
+                          color: nTheme.accent,
+                        }}
+                      >
+                        {badgeText}
+                      </span>
                     </div>
                     {previewDoc && (
-                      <div className="text-[9px] font-medium text-[#7A2841] truncate mt-1">
-                        🩺 {previewDoc}
+                      <div
+                        className="text-[9px] font-medium truncate mt-1"
+                        style={{ color: theme.textMuted }}
+                      >
+                        {previewDoc}
                       </div>
                     )}
                   </button>
@@ -368,6 +395,8 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
         selectedDate={selectedDate}
         onSelectDate={onSelectDate}
         selectedNurse={peekedNurse}
+        swaps={swaps}
+        theme={theme}
         isPeekMode
       />
     </div>

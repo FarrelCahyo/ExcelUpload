@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Upload,
   Download,
@@ -7,36 +7,80 @@ import {
   Award,
   Bell,
   Heart,
+  RefreshCw,
+  ArrowLeftRight,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { ParsedScheduleBook, SwapOverride } from '../../types/schedule';
-import { getNurseDayView } from '../../utils/excelParser';
-import {
-  BunnyNurseAvatar,
-  StrawberryMilkBottleIcon,
-} from '../kawaii/UsagiMascots';
+import { formatSwapWhatsAppText, getNurseDayView } from '../../utils/excelParser';
+import { SHIFT_THEMES, ShiftThemeToken } from '../../theme/shiftThemes';
 
 interface TabUploadPicProps {
   book: ParsedScheduleBook;
+  periodBadge: string;
+  selectedDate: string;
   selectedNurse: string;
   swaps: SwapOverride[];
-  onUploadFiles: (files: FileList | File[], mode: 'merge' | 'replace') => Promise<void>;
+  theme?: ShiftThemeToken;
+  onUploadFile: (files: FileList | File[]) => Promise<void>;
   onClearSchedule: () => void;
+  onAddSwap: (swap: Omit<SwapOverride, 'id' | 'createdAt'>) => void;
+  onRemoveSwap: (swapId: string) => void;
+  onClearSwaps: () => void;
   isLoading: boolean;
 }
 
 export const TabUploadPic: React.FC<TabUploadPicProps> = ({
   book,
+  periodBadge,
+  selectedDate,
   selectedNurse,
   swaps,
-  onUploadFiles,
+  theme = SHIFT_THEMES.strawberry,
+  onUploadFile,
   onClearSchedule,
+  onAddSwap,
+  onRemoveSwap,
+  onClearSwaps,
   isLoading,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [uploadMode, setUploadMode] = useState<'merge' | 'replace'>('merge');
+  const [swapDate, setSwapDate] = useState(selectedDate);
+  const [swapSlotId, setSwapSlotId] = useState('');
+  const [swapToNurse, setSwapToNurse] = useState('Endang');
+  const [swapNote, setSwapNote] = useState('');
+  const [copiedSwapId, setCopiedSwapId] = useState<string | null>(null);
+
+  const sortedDates = useMemo(
+    () => Object.keys(book.dates).sort().filter((d) => !book.dates[d].isSunday),
+    [book.dates]
+  );
+
+  const daySlots = useMemo(() => {
+    const day = book.dates[swapDate];
+    if (!day) return [];
+    return day.assignments.filter((a) => !a.isAllAssistants);
+  }, [book.dates, swapDate]);
+
+  const activeSlotId = useMemo(() => {
+    if (daySlots.some((s) => s.slotId === swapSlotId)) return swapSlotId;
+    const afizSlot = daySlots.find((s) => s.nurseName.toLowerCase() === 'afiz');
+    return afizSlot?.slotId || daySlots[0]?.slotId || '';
+  }, [daySlots, swapSlotId]);
+
+  const activeSlot = daySlots.find((s) => s.slotId === activeSlotId);
+
+  const otherNurses = useMemo(
+    () =>
+      book.allNurses.filter(
+        (n) => !activeSlot || n.toLowerCase() !== activeSlot.nurseName.toLowerCase()
+      ),
+    [book.allNurses, activeSlot]
+  );
 
   const handleExportCSV = () => {
-    const sortedDates = Object.keys(book.dates).sort();
+    const allDates = Object.keys(book.dates).sort();
     const rows: string[][] = [
       [
         'Tanggal',
@@ -53,7 +97,7 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
       ],
     ];
 
-    for (const dISO of sortedDates) {
+    for (const dISO of allDates) {
       const view = getNurseDayView(book, dISO, selectedNurse, swaps);
       const s1 = view.slots[0];
       const s2 = view.slots[1];
@@ -87,19 +131,47 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const handleCreateSwap = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeSlot || !swapToNurse) return;
+    onAddSwap({
+      dateISO: swapDate,
+      slotId: activeSlot.slotId,
+      fromNurse: activeSlot.nurseName,
+      toNurse: swapToNurse,
+      note: swapNote.trim() || undefined,
+    });
+    setSwapNote('');
+  };
+
   return (
-    <div className="space-y-3 pb-6">
-      {/* SECTION 1: UPLOAD EXCEL BARU / GABUNGKAN FILE */}
-      <section className="bg-white rounded-[20px] border border-[#FBCFE8] shadow-cloud p-3.5">
+    <div className="space-y-4 pb-8">
+      {/* SECTION 1: REPLACE MODE SINGLE ACTIVE FILE */}
+      <section
+        className="rounded-[24px] p-4"
+        style={{
+          backgroundColor: theme.surfaceBg,
+          border: `1.5px solid ${theme.borderCard}`,
+          boxShadow: theme.tonalShadow,
+        }}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <StrawberryMilkBottleIcon double size={30} />
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/assets/kawaii/milk-bottle.webp"
+              alt=""
+              aria-hidden="true"
+              className="w-9 h-9 object-contain"
+            />
             <div>
-              <h1 className="font-display text-sm sm:text-base font-bold text-[#4A1525]">
-                🥛📂 Upload Excel Jadwal
-              </h1>
-              <p className="text-[11px] text-[#7A2841]">
-                Tambah jadwal minggu baru atau ganti file bulan berikutnya
+              <h2
+                className="font-display text-base font-bold"
+                style={{ color: theme.textPrimary }}
+              >
+                Jadwal Aktif (1 File)
+              </h2>
+              <p className="text-[11px]" style={{ color: theme.textMuted }}>
+                Unggah file .xlsx baru akan menggantikan jadwal lama secara bersih
               </p>
             </div>
           </div>
@@ -108,10 +180,10 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             <button
               type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1 rounded-full bg-[#FFF3C4] hover:bg-[#FDE68A] text-[#78350F] border border-[#F59E0B]/40 font-display font-bold text-[11px] px-2.5 py-1 transition cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#4A2511] border border-[#FDE68A] font-display font-bold text-[11px] px-2.5 py-1 transition cursor-pointer"
             >
               <Download className="w-3 h-3" />
-              <span>Rekap CSV</span>
+              <span>CSV</span>
             </button>
 
             <button
@@ -125,82 +197,241 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
           </div>
         </div>
 
-        {/* Mode Selection: Merge vs Replace */}
-        <div className="flex items-center gap-1.5 mb-3">
-          <button
-            type="button"
-            onClick={() => setUploadMode('merge')}
-            className={`flex-1 rounded-full px-3 py-1 text-[11px] font-display font-bold border transition cursor-pointer ${
-              uploadMode === 'merge'
-                ? 'bg-[#FF4D79] text-white border-[#FF4D79]'
-                : 'bg-[#FFF5F8] text-[#4A1525] border-[#FBCFE8]'
-            }`}
-          >
-            ➕ Gabungkan File (Merge)
-          </button>
-          <button
-            type="button"
-            onClick={() => setUploadMode('replace')}
-            className={`flex-1 rounded-full px-3 py-1 text-[11px] font-display font-bold border transition cursor-pointer ${
-              uploadMode === 'replace'
-                ? 'bg-[#FF4D79] text-white border-[#FF4D79]'
-                : 'bg-[#FFF5F8] text-[#4A1525] border-[#FBCFE8]'
-            }`}
-          >
-            🔄 Ganti Baru (Replace)
-          </button>
-        </div>
-
-        {/* Upload Dropzone */}
+        {/* Single-File Replace Mode Dropzone */}
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="cursor-pointer rounded-2xl border-2 border-dashed border-[#F472B6] bg-[#FFF5F8] hover:bg-[#FFE2EE]/50 p-4 text-center transition"
+          className="cursor-pointer rounded-[18px] border-2 border-dashed p-4 text-center transition-colors"
+          style={{
+            borderColor: theme.highlight,
+            backgroundColor: theme.canvasBg,
+          }}
         >
           <input
             ref={fileInputRef}
             type="file"
             accept=".xlsx,.xls"
-            multiple
             className="hidden"
             onChange={(e) => {
               if (e.target.files && e.target.files.length > 0) {
-                onUploadFiles(e.target.files, uploadMode);
+                onUploadFile(e.target.files);
                 e.target.value = '';
               }
             }}
           />
-          <Upload className="w-6 h-6 text-[#FF4D79] mx-auto mb-1" />
-          <div className="font-display font-bold text-xs sm:text-sm text-[#4A1525]">
-            {isLoading
-              ? 'Sedang Memproses File Excel...'
-              : 'Tap untuk Pilih File Excel (.xlsx)'}
+          <div className="flex justify-center mb-1.5">
+            {isLoading ? (
+              <RefreshCw className="w-6 h-6 animate-spin" style={{ color: theme.accent }} />
+            ) : (
+              <Upload className="w-6 h-6" style={{ color: theme.accent }} />
+            )}
           </div>
-          <p className="text-[10px] text-[#7A2841] mt-0.5">
-            Bisa pilih 1 atau beberapa file sekaligus
+          <div
+            className="font-display font-bold text-xs sm:text-sm"
+            style={{ color: theme.textPrimary }}
+          >
+            {isLoading ? 'Memproses Jadwal Baru...' : 'Tap untuk Ganti File Excel (.xlsx)'}
+          </div>
+          <p className="text-[10px] mt-0.5" style={{ color: theme.textMuted }}>
+            Mode Replace Aktif: otomatis lompat ke hari ini atau tanggal pertama file
           </p>
         </div>
 
-        {/* Active Source Files Pill List */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-bold text-[#7A2841]">File Aktif:</span>
-          {book.sourceFiles.map((sf, i) => (
-            <span
-              key={i}
-              className="inline-flex items-center gap-1 rounded-full bg-[#FFE2EE] border border-[#FBCFE8] px-2.5 py-0.5 text-[10px] font-bold text-[#4A1525]"
-            >
-              <FileSpreadsheet className="w-3 h-3 text-[#FF4D79]" />
-              <span>{sf}</span>
-            </span>
-          ))}
+        {/* Active File Pill */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[10px] font-bold" style={{ color: theme.textMuted }}>
+            Aktif Sekarang:
+          </span>
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
+            style={{
+              backgroundColor: theme.pillSoftBg,
+              color: theme.textPrimary,
+              border: `1px solid ${theme.pillSoftBorder}`,
+            }}
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" style={{ color: theme.accent }} />
+            <span>{periodBadge || book.sourceFiles[0]}</span>
+          </span>
         </div>
       </section>
 
-      {/* SECTION 2: DAFTAR PIC BULANAN INTERNIS & DAHLIA */}
-      <section className="bg-white rounded-[20px] border border-[#FBCFE8] shadow-cloud p-3.5">
-        <div className="flex items-center gap-2 mb-2.5">
-          <Award className="w-4 h-4 text-[#FF4D79]" />
-          <h2 className="font-display text-sm font-bold text-[#4A1525]">
-            🎀 Daftar PIC Bulanan Internis &amp; Dahlia
+      {/* SECTION 2: SIMULASI TUKAR SLOT */}
+      <section
+        className="rounded-[24px] p-4"
+        style={{
+          backgroundColor: theme.surfaceBg,
+          border: `1.5px solid ${theme.borderCard}`,
+          boxShadow: theme.tonalShadow,
+        }}
+      >
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <ArrowLeftRight className="w-4 h-4" style={{ color: theme.accent }} />
+            <h2
+              className="font-display text-sm font-bold"
+              style={{ color: theme.textPrimary }}
+            >
+              Simulasi Tukar Slot (Lokal)
+            </h2>
+          </div>
+          {swaps.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearSwaps}
+              className="text-[11px] font-display font-bold underline cursor-pointer"
+              style={{ color: theme.accent }}
+            >
+              Reset ({swaps.length})
+            </button>
+          )}
+        </div>
+
+        <form onSubmit={handleCreateSwap} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select
+            aria-label="Tanggal Tukar Slot"
+            value={swapDate}
+            onChange={(e) => setSwapDate(e.target.value)}
+            className="rounded-[14px] px-3 py-2 text-xs font-semibold focus:outline-none"
+            style={{
+              backgroundColor: theme.canvasBg,
+              color: theme.textPrimary,
+              border: `1px solid ${theme.borderCard}`,
+            }}
+          >
+            {sortedDates.map((d) => (
+              <option key={d} value={d}>
+                {book.dates[d].dayNameID}, {d}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Slot yang Ditukar"
+            value={activeSlotId}
+            onChange={(e) => setSwapSlotId(e.target.value)}
+            className="rounded-[14px] px-3 py-2 text-xs font-semibold focus:outline-none"
+            style={{
+              backgroundColor: theme.canvasBg,
+              color: theme.textPrimary,
+              border: `1px solid ${theme.borderCard}`,
+            }}
+          >
+            {daySlots.map((s) => (
+              <option key={s.slotId} value={s.slotId}>
+                {s.nurseName} · {s.effectiveTime} ({s.doctors[0] || 'Operasional'})
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Pengganti Perawat"
+            value={otherNurses.includes(swapToNurse) ? swapToNurse : otherNurses[0] || ''}
+            onChange={(e) => setSwapToNurse(e.target.value)}
+            className="rounded-[14px] px-3 py-2 text-xs font-semibold focus:outline-none"
+            style={{
+              backgroundColor: theme.canvasBg,
+              color: theme.textPrimary,
+              border: `1px solid ${theme.borderCard}`,
+            }}
+          >
+            {otherNurses.map((n) => (
+              <option key={n} value={n}>
+                Digantikan: {n}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="text"
+            value={swapNote}
+            onChange={(e) => setSwapNote(e.target.value)}
+            placeholder="Catatan tukar (opsional)..."
+            className="rounded-[14px] px-3 py-2 text-xs font-medium focus:outline-none"
+            style={{
+              backgroundColor: theme.canvasBg,
+              color: theme.textPrimary,
+              border: `1px solid ${theme.borderCard}`,
+            }}
+          />
+
+          <button
+            type="submit"
+            disabled={!activeSlot}
+            className="sm:col-span-2 rounded-[14px] py-2 px-4 font-display font-bold text-xs text-white cursor-pointer disabled:opacity-50"
+            style={{
+              backgroundColor: theme.accent,
+              boxShadow: theme.buttonShadow,
+            }}
+          >
+            Terapkan Simulasi Tukar Slot
+          </button>
+        </form>
+
+        {swaps.length > 0 && (
+          <div className="mt-3 space-y-2">
+            {swaps.map((sw) => (
+              <div
+                key={sw.id}
+                className="rounded-[14px] p-2.5 flex items-center justify-between gap-2"
+                style={{
+                  backgroundColor: theme.pillSoftBg,
+                  border: `1px solid ${theme.pillSoftBorder}`,
+                }}
+              >
+                <div className="min-w-0 text-xs" style={{ color: theme.textPrimary }}>
+                  <span className="font-display font-bold">
+                    {sw.fromNurse} → {sw.toNurse}
+                  </span>{' '}
+                  <span className="text-[11px]" style={{ color: theme.textMuted }}>
+                    ({sw.dateISO})
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const text = formatSwapWhatsAppText(book, sw);
+                      await navigator.clipboard?.writeText(text);
+                      setCopiedSwapId(sw.id);
+                      setTimeout(() => setCopiedSwapId(null), 1800);
+                    }}
+                    className="rounded-full px-2 py-1 text-[10px] font-bold bg-white cursor-pointer inline-flex items-center gap-1"
+                    style={{ color: theme.accent }}
+                  >
+                    {copiedSwapId === sw.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    <span>WA</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveSwap(sw.id)}
+                    className="rounded-full p-1 bg-white text-[#9F1239] cursor-pointer"
+                    aria-label="Hapus simulasi tukar"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* SECTION 3: DAFTAR PIC BULANAN INTERNIS & DAHLIA */}
+      <section
+        className="rounded-[24px] p-4"
+        style={{
+          backgroundColor: theme.surfaceBg,
+          border: `1.5px solid ${theme.borderCard}`,
+          boxShadow: theme.tonalShadow,
+        }}
+      >
+        <div className="flex items-center gap-2 mb-3">
+          <Award className="w-4 h-4" style={{ color: theme.accent }} />
+          <h2
+            className="font-display text-sm font-bold"
+            style={{ color: theme.textPrimary }}
+          >
+            Daftar PIC Bulanan Internis &amp; Dahlia
           </h2>
         </div>
 
@@ -208,19 +439,34 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
           {book.monthlyPICs.map((item, idx) => (
             <div
               key={idx}
-              className="rounded-xl bg-[#FFF9FB] border border-[#FBCFE8] p-2.5 flex items-center gap-2.5"
+              className="rounded-[16px] p-3 flex items-center gap-2.5"
+              style={{
+                backgroundColor: theme.canvasBg,
+                border: `1px solid ${theme.pillSoftBorder}`,
+              }}
             >
-              <BunnyNurseAvatar size={28} mood="happy" />
+              <img
+                src="/assets/kawaii/strawberry-glossy.webp"
+                alt=""
+                aria-hidden="true"
+                className="w-6 h-6 object-contain shrink-0"
+              />
               <div className="min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#FF4D79]">
+                <div
+                  className="text-[10px] font-bold uppercase tracking-wider"
+                  style={{ color: theme.accent }}
+                >
                   {item.category}
                 </div>
-                <div className="font-display font-bold text-xs text-[#4A1525] truncate">
-                  🏥 Internis: <span className="text-[#9F1239]">{item.internisPic}</span>
+                <div
+                  className="font-display font-bold text-xs truncate"
+                  style={{ color: theme.textPrimary }}
+                >
+                  Internis: {item.internisPic}
                 </div>
                 {item.dahliaPic && (
-                  <div className="font-display font-bold text-[11px] text-[#6B21A8] truncate">
-                    🌸 Dahlia: {item.dahliaPic}
+                  <div className="font-display font-bold text-[11px] text-[#7E22CE] truncate">
+                    Dahlia: {item.dahliaPic}
                   </div>
                 )}
               </div>
@@ -228,17 +474,24 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
           ))}
         </div>
 
-        <div className="mt-2.5 rounded-xl bg-[#FFF3C4]/80 border border-[#FDE68A] px-3 py-2 flex items-center gap-2">
-          <Bell className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
-          <div className="text-[11px] text-[#78350F] font-medium">
+        <div className="mt-3 rounded-[16px] bg-[#FEF3C7] border border-[#FDE68A] px-3 py-2 flex items-center gap-2">
+          <Bell className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
+          <div className="text-[11px] text-[#4A2511] font-medium">
             <span className="font-display font-bold">Pengingat Mingguan:</span> {book.casePresentationNote}
           </div>
         </div>
 
-        <div className="mt-2.5 rounded-xl bg-[#FFF5F8] border border-[#FBCFE8] px-3 py-2 flex items-center justify-center gap-1.5 text-[11px] font-display font-bold text-[#FF4D79]">
-          <Heart className="w-3.5 h-3.5 fill-[#FF4D79]" />
+        <div
+          className="mt-2.5 rounded-[16px] px-3 py-2 flex items-center justify-center gap-1.5 text-[11px] font-display font-bold"
+          style={{
+            backgroundColor: theme.pillSoftBg,
+            color: theme.accent,
+            border: `1px solid ${theme.pillSoftBorder}`,
+          }}
+        >
+          <Heart className="w-3.5 h-3.5 fill-current" />
           <span>Dibuat khusus dengan penuh sayang untuk Afiz</span>
-          <Heart className="w-3.5 h-3.5 fill-[#FF4D79]" />
+          <Heart className="w-3.5 h-3.5 fill-current" />
         </div>
       </section>
     </div>

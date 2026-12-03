@@ -1,84 +1,122 @@
 import React, { useRef, useState } from 'react';
-import { Upload, AlertCircle, Heart } from 'lucide-react';
-import {
-  BunnyNurseAvatar,
-  CuteRibbonBow,
-  DreamyMoonIcon,
-  StrawberryMilkBottleIcon,
-  SunnyCloudIcon,
-} from './kawaii/UsagiMascots';
+import { Upload, AlertCircle, Sparkles } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { SHIFT_THEMES } from '../theme/shiftThemes';
 
 interface UploadWelcomeScreenProps {
-  onUploadFiles: (files: FileList | File[]) => Promise<void>;
+  onUploadFile: (files: FileList | File[]) => Promise<void>;
   isLoading: boolean;
   error: string | null;
 }
 
 export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
-  onUploadFiles,
+  onUploadFile,
   isLoading,
   error,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
+  const theme = SHIFT_THEMES.strawberry;
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      await onUploadFiles(e.dataTransfer.files);
+      await onUploadFile(e.dataTransfer.files);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-3.5 py-6">
-      <div className="w-full max-w-sm relative">
-        <div className="flex justify-center -mb-3.5 relative z-20">
-          <CuteRibbonBow className="scale-75 drop-shadow-2xs" />
-        </div>
+    <div
+      className="min-h-screen flex flex-col items-center justify-center px-4 py-8"
+      style={{
+        background: `linear-gradient(180deg, ${theme.skyFrom} 0%, ${theme.canvasBg} 52%)`,
+      }}
+    >
+      <motion.div
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="w-full max-w-sm"
+      >
+        <div
+          className="rounded-[28px] p-5 relative overflow-hidden"
+          style={{
+            backgroundColor: theme.surfaceBg,
+            border: `1.5px solid ${theme.borderCard}`,
+            boxShadow: theme.tonalShadow,
+          }}
+        >
+          {/* Kawaii Sky Hero Banner */}
+          <div
+            className="rounded-[18px] p-4 text-center relative overflow-hidden"
+            style={{
+              background: `linear-gradient(180deg, ${theme.skyFrom} 0%, ${theme.skyTo} 100%)`,
+              border: `1px solid ${theme.borderCard}`,
+            }}
+          >
+            <img
+              src="/assets/kawaii/cloud-soft.webp"
+              alt=""
+              aria-hidden="true"
+              className="animate-cloud-slow absolute -left-6 bottom-0 w-28 opacity-85 object-contain pointer-events-none"
+            />
+            <img
+              src="/assets/kawaii/star-chubby.webp"
+              alt=""
+              aria-hidden="true"
+              className="animate-star-twinkle absolute right-4 top-3 w-5 h-5 object-contain pointer-events-none"
+            />
 
-        <div className="bg-white rounded-[24px] border-2 border-[#FBCFE8] shadow-cloud-lg p-4 sm:p-5 relative overflow-hidden">
-          <div className="bg-[#FFE2EE] rounded-[18px] p-3.5 text-center border border-[#FBCFE8]">
-            <div className="flex items-center justify-center gap-2 mb-2">
-              <SunnyCloudIcon size={28} className="animate-float-cloud" />
-              <BunnyNurseAvatar mood="happy" size={56} isCrown className="animate-ear-wiggle" />
-              <DreamyMoonIcon size={28} className="animate-float-cloud" />
+            <div className="relative z-10 flex flex-col items-center">
+              <img
+                src="/assets/kawaii/usagi-sunny.webp"
+                alt="Usagi Berry Nurse"
+                className="w-24 h-24 object-contain drop-shadow-[0_8px_16px_rgba(74,21,37,0.12)]"
+              />
+              <h1
+                className="font-display text-2xl font-bold tracking-tight mt-1"
+                style={{ color: theme.textPrimary }}
+              >
+                Sheyla <span style={{ color: theme.highlight }}>UsagiBerry</span>
+              </h1>
+              <p
+                className="mt-1 text-xs font-medium"
+                style={{ color: theme.textMuted }}
+              >
+                Asisten Jadwal Dinas Klinik Afiz
+              </p>
             </div>
-
-            <h1 className="font-display text-lg font-bold text-[#4A1525] tracking-tight">
-              Sheyla <span className="text-[#FF4D79]">Afiz</span>
-            </h1>
-            <p className="mt-0.5 text-[11px] font-medium text-[#7A2841] flex items-center justify-center gap-1">
-              <span>Aplikasi Jadwal Dinas Pribadi Afiz</span>
-              <Heart className="w-3 h-3 fill-[#FF4D79] text-[#FF4D79]" />
-            </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5 my-3 text-center">
-            <div className="bg-[#FFF5F8] border border-[#FBCFE8] rounded-xl p-1.5">
-              <div className="font-display font-bold text-[10px] text-[#FF4D79]">1 Detik Cek</div>
-              <div className="text-[9px] text-[#4A1525] font-medium">Dokter Hari Ini</div>
+          {/* 3 Benefit Pills */}
+          <div className="grid grid-cols-3 gap-2 my-4 text-center">
+            <div className="rounded-[14px] p-2 bg-[#FEF3C7] border border-[#FDE68A]">
+              <div className="font-display font-bold text-[11px] text-[#D97706]">4 Tema Shift</div>
+              <div className="text-[10px] text-[#4A2511] font-medium">Pagi · Sore · Lembur</div>
             </div>
-            <div className="bg-[#FFD6E4]/60 border border-[#F9A8D4] rounded-xl p-1.5">
-              <div className="font-display font-bold text-[10px] text-[#E11D48]">Cek Lembur</div>
-              <div className="text-[9px] text-[#4A1525] font-medium">2 Slot Pagi/Sore</div>
+            <div className="rounded-[14px] p-2 bg-[#FFE4EE] border border-[#FBCFE8]">
+              <div className="font-display font-bold text-[11px] text-[#E11D48]">1 File Aktif</div>
+              <div className="text-[10px] text-[#4A1525] font-medium">Mode Ganti Bersih</div>
             </div>
-            <div className="bg-[#FFF3C4]/70 border border-[#FDE68A] rounded-xl p-1.5">
-              <div className="font-display font-bold text-[10px] text-[#B45309]">Jam Akurat</div>
-              <div className="text-[9px] text-[#4A1525] font-medium">3-Tier Otomatis</div>
+            <div className="rounded-[14px] p-2 bg-[#DCFCE7] border border-[#A7F3D0]">
+              <div className="font-display font-bold text-[11px] text-[#15803D]">Info Cepat</div>
+              <div className="text-[10px] text-[#143D2B] font-medium">Siap Baca &amp; WA</div>
             </div>
           </div>
 
           {error && (
             <div
               role="alert"
-              className="mb-3 rounded-xl bg-[#FFE4E6] border border-[#FDA4AF] p-2.5 flex items-start gap-2 text-[#9F1239] text-[11px] font-medium"
+              className="mb-3 rounded-[16px] bg-[#FFE4E6] border border-[#FDA4AF] p-3 flex items-start gap-2 text-[#9F1239] text-xs font-medium"
             >
-              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#E11D48]" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#E11D48]" />
               <div>{error}</div>
             </div>
           )}
 
+          {/* Single-File Dropzone */}
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -87,49 +125,60 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
             onClick={() => inputRef.current?.click()}
-            className={`cursor-pointer rounded-2xl border-2 border-dashed p-4 text-center transition-all duration-200 ${
-              isDragging
-                ? 'border-[#FF4D79] bg-[#FFE2EE]/70'
-                : 'border-[#F472B6] bg-[#FFF5F8] hover:bg-[#FFE2EE]/45 hover:border-[#FF4D79]'
-            }`}
+            className="cursor-pointer rounded-[18px] border-2 border-dashed p-5 text-center transition-colors"
+            style={{
+              borderColor: isDragging ? theme.accent : theme.highlight,
+              backgroundColor: isDragging ? '#FFE4EE' : theme.canvasBg,
+            }}
           >
             <input
               ref={inputRef}
               type="file"
               accept=".xlsx,.xls"
-              multiple
               className="hidden"
               onChange={(e) => {
                 if (e.target.files && e.target.files.length > 0) {
-                  onUploadFiles(e.target.files);
+                  onUploadFile(e.target.files);
+                  e.target.value = '';
                 }
               }}
             />
 
             <div className="flex justify-center mb-2">
-              <div className="w-11 h-11 rounded-xl bg-white border border-[#FBCFE8] flex items-center justify-center">
-                <StrawberryMilkBottleIcon double size={30} />
-              </div>
+              <img
+                src="/assets/kawaii/milk-bottle.webp"
+                alt=""
+                aria-hidden="true"
+                className="w-12 h-12 object-contain animate-milk-float"
+              />
             </div>
 
-            <h2 className="font-display text-sm font-bold text-[#4A1525]">
-              {isLoading ? 'Meracik Jadwal Afiz...' : 'Upload File Excel Jadwal (.xlsx)'}
+            <h2
+              className="font-display text-sm font-bold"
+              style={{ color: theme.textPrimary }}
+            >
+              {isLoading ? 'Meracik Jadwal Afiz...' : 'Upload 1 File Excel Jadwal (.xlsx)'}
             </h2>
-            <p className="text-[11px] text-[#7A2841] mt-0.5 leading-snug">
-              Pilih 1 file atau beberapa file sekaligus (otomatis tersimpan di HP).
+            <p className="text-[11px] mt-1 leading-snug" style={{ color: theme.textMuted }}>
+              Langsung aktif &amp; tersimpan aman di HP (tanpa upload ke server).
             </p>
 
-            <button
+            <motion.button
               type="button"
               disabled={isLoading}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#FF4D79] hover:bg-[#E63966] active:scale-95 text-white font-display font-bold text-xs px-4 py-2 shadow-sm transition cursor-pointer disabled:opacity-60"
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+              className="mt-3.5 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-white font-display font-bold text-xs cursor-pointer disabled:opacity-60"
+              style={{
+                backgroundColor: theme.highlight,
+                boxShadow: theme.buttonShadow,
+              }}
             >
-              <Upload className="w-3.5 h-3.5" />
+              {isLoading ? <Sparkles className="w-3.5 h-3.5" /> : <Upload className="w-3.5 h-3.5" />}
               <span>{isLoading ? 'Memproses...' : 'Pilih File Excel'}</span>
-            </button>
+            </motion.button>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };
