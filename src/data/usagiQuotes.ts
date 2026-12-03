@@ -46,6 +46,26 @@ export const USAGI_BLUSH_OVERLOAD_QUOTES: Record<UsagiMood, string[]> = {
   ],
 };
 
+export const FLOATING_TAB_QUOTES: Record<'HARI_INI' | 'CEK_DOKTER' | 'INTIP_PERAWAT' | 'UPLOAD_PIC', string[]> = {
+  HARI_INI: [
+    'Semangat tugasnya ya! Usagi nemenin dari awan~',
+    'Minum air dulu biar tetap fokus sampai selesai poli!',
+    'Satu langkah demi satu langkah, kamu pasti hebat!',
+  ],
+  CEK_DOKTER: [
+    'Lagi cek dokter jaga ya? Semoga polinya lancar~',
+    'Semua nama dokter sudah tersusun rapi buat dicek!',
+  ],
+  INTIP_PERAWAT: [
+    'Lagi intip jadwal teman? Kompak terus sama tim ya~',
+    'Enak nih buat koordinasi shift bareng rekan perawat!',
+  ],
+  UPLOAD_PIC: [
+    'Mau tukar jaga atau ganti file Excel? Gampang banget~',
+    'Data tetap aman di HP kamu, 1 file aktif langsung beres!',
+  ],
+};
+
 export function pickRandomUsagiQuote(
   mood: UsagiMood,
   previous?: string,
@@ -53,6 +73,16 @@ export function pickRandomUsagiQuote(
 ): string {
   const pool = isStreakOverload ? USAGI_BLUSH_OVERLOAD_QUOTES[mood] : USAGI_QUOTES[mood];
   if (pool.length <= 1) return pool[0];
+  const candidates = previous ? pool.filter((q) => q !== previous) : pool;
+  return candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
+}
+
+export function pickFloatingTabQuote(
+  tab: 'HARI_INI' | 'CEK_DOKTER' | 'INTIP_PERAWAT' | 'UPLOAD_PIC',
+  mood: UsagiMood,
+  previous?: string
+): string {
+  const pool = [...FLOATING_TAB_QUOTES[tab], ...USAGI_QUOTES[mood].slice(0, 2)];
   const candidates = previous ? pool.filter((q) => q !== previous) : pool;
   return candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
 }

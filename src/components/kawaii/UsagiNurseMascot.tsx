@@ -10,6 +10,8 @@ interface UsagiNurseMascotProps {
   size?: number;
   className?: string;
   initialShowBubble?: boolean;
+  externalStreak?: number;
+  onIncrementStreak?: () => void;
 }
 
 const PETTING_PARTICLES = [
@@ -26,10 +28,12 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
   size = 136,
   className = '',
   initialShowBubble = false,
+  externalStreak,
+  onIncrementStreak,
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const [tapCount, setTapCount] = useState(0);
-  const [streak, setStreak] = useState(0);
+  const [localStreak, setLocalStreak] = useState(0);
   const [showBubble, setShowBubble] = useState(initialShowBubble);
   const [showBlushBurst, setShowBlushBurst] = useState(false);
   const [quote, setQuote] = useState(() => pickRandomUsagiQuote(theme.mood));
@@ -37,6 +41,8 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
   const burstTimerRef = useRef<number | null>(null);
   const streakTimerRef = useRef<number | null>(null);
   const btnRef = useRef<HTMLButtonElement | null>(null);
+
+  const effectiveStreak = externalStreak !== undefined ? externalStreak : localStreak;
 
   useEffect(() => {
     setQuote(pickRandomUsagiQuote(theme.mood));
@@ -50,13 +56,17 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
     };
   }, []);
 
-  const isBlushOverload = streak >= 3;
+  const isBlushOverload = effectiveStreak >= 3;
 
   const handleTap = () => {
-    const nextStreak = streak + 1;
+    const nextStreak = effectiveStreak + 1;
     const overloadNow = nextStreak >= 3;
     setTapCount((c) => c + 1);
-    setStreak(nextStreak);
+    if (onIncrementStreak) {
+      onIncrementStreak();
+    } else {
+      setLocalStreak(nextStreak);
+    }
 
     const nextQuote = pickRandomUsagiQuote(theme.mood, quote, overloadNow);
     setQuote(
@@ -93,8 +103,10 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
 
     hideTimerRef.current = window.setTimeout(() => setShowBubble(false), 5200);
     burstTimerRef.current = window.setTimeout(() => setShowBlushBurst(false), 1200);
-    // Reset petting streak automatically after 7s idle
-    streakTimerRef.current = window.setTimeout(() => setStreak(0), 7000);
+    if (!onIncrementStreak) {
+      // Reset local petting streak automatically after 7s idle when uncontrolled
+      streakTimerRef.current = window.setTimeout(() => setLocalStreak(0), 7000);
+    }
   };
 
   return (
@@ -202,7 +214,7 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.85, y: 4 }}
             transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-            className="absolute right-[212px] top-[calc(100%+4px)] z-30 inline-flex items-center gap-1.5 w-auto max-w-none rounded-full px-3.5 py-1.5 text-[11.5px] font-display font-extrabold whitespace-nowrap shrink-0 pointer-events-none"
+            className="absolute right-[212px] top-[calc(100%-6px)] z-30 inline-flex items-center gap-1.5 w-auto max-w-none rounded-full px-3.5 py-1.5 text-[11.5px] font-display font-extrabold whitespace-nowrap shrink-0 pointer-events-none"
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.96)',
               color: theme.textPrimary,
@@ -216,7 +228,7 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
               aria-hidden="true"
               className="w-3.5 h-3.5 object-contain shrink-0"
             />
-            <span className="tabular-nums">Disayang ×{streak}</span>
+            <span className="tabular-nums">Disayang ×{effectiveStreak}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -232,7 +244,7 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 4 }}
             transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-            className="absolute right-0 top-[calc(100%+2px)] z-30 w-max max-w-[202px] rounded-[18px] px-3 py-1.5 text-[11px] font-bold leading-snug text-center pointer-events-none"
+            className="absolute right-0 top-[calc(100%-8px)] z-30 w-max max-w-[202px] rounded-[18px] px-3 py-1.5 text-[11px] font-bold leading-snug text-center pointer-events-none"
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.97)',
               color: theme.textPrimary,

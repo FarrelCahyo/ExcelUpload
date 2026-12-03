@@ -104,11 +104,18 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
 
   return (
     <div className="space-y-4 pb-8">
-      {/* 1. Horizontal Week Strip */}
+      {/* 1. Horizontal Gummy Week Strip + Expandable Monthly Drawer */}
       <WeekStrip
         dates={visibleStripDates}
+        allDates={sortedDates}
         selectedDate={selectedDate}
         onSelectDate={onSelectDate}
+        onSelectDateFromDrawer={(dISO) => {
+          if (onlyOvertimeFilter && !overtimeDates.includes(dISO)) {
+            setOnlyOvertimeFilter(false);
+          }
+          onSelectDate(dISO);
+        }}
         nurseAllDays={nurseAllDays}
         theme={activeTheme}
         overtimeCount={overtimeDates.length}

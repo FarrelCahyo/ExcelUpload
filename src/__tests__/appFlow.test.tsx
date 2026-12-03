@@ -26,6 +26,7 @@ import { UsagiNurseMascot } from '../components/kawaii/UsagiNurseMascot';
 import { WeekStrip } from '../components/kawaii/WeekStrip';
 import { FloatingDock } from '../components/layout/FloatingDock';
 import { SkyHeader } from '../components/layout/SkyHeader';
+import { FloatingScrollUsagi } from '../components/kawaii/FloatingScrollUsagi';
 import { SHIFT_THEMES } from '../theme/shiftThemes';
 import { getDoctorAvatarAsset } from '../utils/doctorAvatar';
 import { SwapOverride } from '../types/schedule';
@@ -573,8 +574,17 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     expect(renderedSrcs).toContain('/assets/kawaii/shift-lembur.webp');
     expect(renderedSrcs).toContain('/assets/kawaii/shift-cuti.webp');
 
-    const headerContent = host.querySelector('header .pt-safe');
+    const headerContent = host.querySelector('[data-testid="sky-header-content"]');
     expect(headerContent).not.toBeNull();
+    expect(headerContent?.className).toContain('h-auto');
+    expect(headerContent?.className).toContain('pt-6');
+    expect(headerContent?.className).toContain('pb-10');
+
+    const skyHeaderSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/layout/SkyHeader.tsx'),
+      'utf8'
+    );
+    expect(skyHeaderSrc).not.toMatch(/\B-(?:top|mt)-\w+/);
 
     const text = host.textContent || '';
     expect(text).not.toMatch(/[☀️🌙✨🔥🎉🛌🌴⚡💕]/u);
@@ -590,5 +600,165 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
       root.unmount();
     });
     host.remove();
+  });
+
+  it('toggles 1-month pastel sticker calendar drawer, picks end-of-month date, and closes drawer', async () => {
+    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
+    const buf = fs.readFileSync(filePath);
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
+    const dates = Object.keys(book.dates).sort();
+    const nurseDays = Object.fromEntries(dates.map((d) => [d, getNurseDayView(book, d, 'Afiz')]));
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    let pickedDate = '2026-11-08';
+
+    await act(async () => {
+      root.render(
+        <WeekStrip
+          dates={dates}
+          selectedDate={pickedDate}
+          onSelectDate={(d) => {
+            pickedDate = d;
+          }}
+          nurseAllDays={nurseDays}
+          theme={SHIFT_THEMES.strawberry}
+          overtimeCount={5}
+          onlyOvertimeFilter={false}
+          onToggleOvertimeFilter={() => {}}
+          onJumpToday={() => {}}
+          onJumpTomorrow={() => {}}
+        />
+      );
+    });
+
+    const toggle = host.querySelector('[data-testid="month-drawer-toggle"]') as HTMLButtonElement;
+    expect(toggle).not.toBeNull();
+    expect(toggle.textContent).toContain('November 2026');
+    expect(host.querySelector('[data-testid="month-calendar-drawer"]')).toBeNull();
+
+    // Open 1-month drawer
+    await act(async () => {
+      toggle.click();
+    });
+
+    const drawer = host.querySelector('[data-testid="month-calendar-drawer"]');
+    expect(drawer).not.toBeNull();
+    expect(drawer?.textContent).toContain('SEN');
+    expect(drawer?.textContent).toContain('MIN');
+    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+    expect(host.textContent || '').not.toMatch(/[☀️🌙✨🔥🎉🛌🌴⚡💕]/u);
+
+    const endMonthBtn = drawer?.querySelector('[data-drawer-date="2026-11-28"]') as HTMLButtonElement;
+    expect(endMonthBtn).not.toBeNull();
+
+    // Pick date -> selects date and closes drawer
+    await act(async () => {
+      endMonthBtn.click();
+    });
+
+    expect(pickedDate).toBe('2026-11-28');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 380));
+    });
+    expect(host.querySelector('[data-testid="month-calendar-drawer"]')).toBeNull();
+
+    await act(async () => {
+      root.unmount();
+    });
+    host.remove();
+  });
+
+  it('reveals FloatingScrollUsagi when scrolled past 140px, handles tap bubble & back-to-top', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    const origScrollYDesc = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const origScrollTo = window.scrollTo;
+    let currentY = 0;
+    let scrolledBackToTop = false;
+
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      get: () => currentY,
+    });
+    window.scrollTo = ((opts?: ScrollToOptions | number) => {
+      if (typeof opts === 'object' && opts?.top === 0) {
+        scrolledBackToTop = true;
+      }
+    }) as typeof window.scrollTo;
+
+    let streak = 0;
+    const renderFloating = async () => {
+      await act(async () => {
+        root.render(
+          <FloatingScrollUsagi
+            theme={SHIFT_THEMES.strawberry}
+            activeTab="HARI_INI"
+            loveStreak={streak}
+            onIncrementStreak={() => {
+              streak += 1;
+            }}
+          />
+        );
+      });
+    };
+
+    try {
+      await renderFloating();
+      expect(host.querySelector('[data-testid="floating-scroll-usagi"]')).toBeNull();
+
+      currentY = 320;
+      await act(async () => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+
+      const floating = host.querySelector('[data-testid="floating-scroll-usagi"]');
+      expect(floating).not.toBeNull();
+
+      const usagiBtn = host.querySelector('[data-testid="floating-usagi-button"]') as HTMLButtonElement;
+      expect(usagiBtn).not.toBeNull();
+
+      await act(async () => {
+        usagiBtn.click();
+      });
+      expect(streak).toBe(1);
+      await renderFloating();
+
+      const bubble = host.querySelector('[data-testid="floating-usagi-bubble"]');
+      expect(bubble).not.toBeNull();
+      expect(bubble?.textContent).toContain('Disayang ×1');
+      expect(bubble?.textContent || '').not.toMatch(/[☀️🌙✨🔥🎉🛌🌴⚡💕]/u);
+
+      const peekBtn = host.querySelector('[data-testid="floating-usagi-peek-toggle"]') as HTMLButtonElement;
+      await act(async () => {
+        peekBtn.click();
+      });
+      expect(peekBtn.getAttribute('aria-label')).toContain('Tampilkan Usagi');
+
+      await act(async () => {
+        peekBtn.click();
+      });
+      const backTopBtn = host.querySelector('[data-testid="floating-usagi-back-to-top"]') as HTMLButtonElement;
+      await act(async () => {
+        backTopBtn.click();
+      });
+      expect(scrolledBackToTop).toBe(true);
+    } finally {
+      if (origScrollYDesc) {
+        Object.defineProperty(window, 'scrollY', origScrollYDesc);
+      } else {
+        delete (window as unknown as { scrollY?: number }).scrollY;
+      }
+      window.scrollTo = origScrollTo;
+      await act(async () => {
+        root.unmount();
+      });
+      host.remove();
+    }
   });
 });

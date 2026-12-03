@@ -12,19 +12,20 @@
 }
 
 html,
+body,
+#root {
+  display: block;
+  min-height: 100dvh;
+}
+
+html,
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-canvas);
   color: var(--berry-dark);
-  min-height: 100vh;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
   caret-color: var(--berry-primary);
-}
-
-/* Safe top padding so notched iPhone / Brave iOS / PWA never clips Sheyla logo or Usagi ears */
-.pt-safe {
-  padding-top: max(1.75rem, calc(env(safe-area-inset-top, 0px) + 1rem));
 }
 
 /* Prevent Safari/WebKit auto-zoom on iOS when focusing form controls */

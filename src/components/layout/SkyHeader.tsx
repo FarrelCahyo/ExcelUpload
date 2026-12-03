@@ -10,6 +10,8 @@ interface SkyHeaderProps {
   activeNurse: string;
   onReturnToAfiz: () => void;
   onQuickUpload: (files: FileList) => Promise<void>;
+  loveStreak?: number;
+  onIncrementStreak?: () => void;
 }
 
 export const SkyHeader: React.FC<SkyHeaderProps> = ({
@@ -18,6 +20,8 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
   activeNurse,
   onReturnToAfiz,
   onQuickUpload,
+  loveStreak,
+  onIncrementStreak,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
@@ -57,7 +61,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
           onClick={() => bounceCloud(0)}
           aria-label="Sentuh awan kiri"
           data-testid="sky-cloud-left"
-          className="pointer-events-auto absolute top-2 left-2.5 w-[90px] cursor-pointer focus:outline-none"
+          className="pointer-events-auto absolute top-[18px] left-2.5 w-[90px] cursor-pointer focus:outline-none"
         >
           <motion.div
             key={`cl0-${cloudBounces[0]}`}
@@ -84,7 +88,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
           onClick={() => bounceCloud(1)}
           aria-label="Sentuh awan kanan"
           data-testid="sky-cloud-right"
-          className="pointer-events-auto absolute top-1 -right-2 w-[104px] cursor-pointer focus:outline-none"
+          className="pointer-events-auto absolute top-4 right-1 w-[104px] cursor-pointer focus:outline-none"
         >
           <motion.div
             key={`cl1-${cloudBounces[1]}`}
@@ -221,11 +225,14 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
       </div>
 
       {/* Main Sky Header Content (z-30 sits cleanly above bottom cloud-wave z-10) */}
-      <div className="relative z-30 max-w-xl mx-auto px-4 pt-safe pb-[72px] pointer-events-none">
+      <div
+        data-testid="sky-header-content"
+        className="relative z-30 max-w-xl mx-auto px-4 h-auto pt-6 pb-10 pointer-events-none"
+      >
         <div className="flex items-start justify-between gap-2 pointer-events-none">
           {/* Left Column: Puffy 3D Sticker Logo + Hearts + Period & Quick File Pills */}
-          <div className="mt-4 pl-1 flex-1 min-w-0 pointer-events-auto">
-            <div className="relative inline-block">
+          <div className="mt-3 pl-1 flex-1 min-w-0 pointer-events-auto">
+            <div className="inline-flex items-start gap-1">
               <h1
                 className="sheyla-puffy-logo text-[38px] sm:text-[42px] transition-colors duration-300"
                 style={{ color: theme.accent }}
@@ -234,7 +241,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
               </h1>
               <div
                 aria-hidden="true"
-                className="absolute -top-3 -right-5 flex items-start gap-0.5 pointer-events-none"
+                className="flex items-start gap-0.5 mt-0.5 pointer-events-none"
               >
                 <img
                   src="/assets/kawaii/heart-glossy.webp"
@@ -347,11 +354,13 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
           </div>
 
           {/* Right Column: Large Usagi Berry Nurse */}
-          <div className="shrink-0 mt-2 mr-0.5 pointer-events-auto">
+          <div className="shrink-0 mt-1 mr-0.5 pointer-events-auto">
             <UsagiNurseMascot
               theme={theme}
               nurseName={activeNurse}
               size={134}
+              externalStreak={loveStreak}
+              onIncrementStreak={onIncrementStreak}
             />
           </div>
         </div>
@@ -362,7 +371,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
         aria-hidden="true"
         viewBox="0 0 390 34"
         preserveAspectRatio="none"
-        className="pointer-events-none absolute left-0 right-0 -bottom-px w-full h-[30px] z-10"
+        className="pointer-events-none absolute left-0 right-0 bottom-0 w-full h-[24px] z-10"
         style={{ filter: 'drop-shadow(0 -3px 6px rgba(244, 114, 182, 0.14))' }}
       >
         <path

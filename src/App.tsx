@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { useScheduleStore } from './hooks/useScheduleStore';
 import { getNurseDayView } from './utils/excelParser';
 import { getShiftTheme } from './theme/shiftThemes';
 import { SkyHeader } from './components/layout/SkyHeader';
 import { FloatingDock } from './components/layout/FloatingDock';
+import { FloatingScrollUsagi } from './components/kawaii/FloatingScrollUsagi';
 import { UploadWelcomeScreen } from './components/UploadWelcomeScreen';
 import { TabHariIniAfiz } from './components/tabs/TabHariIniAfiz';
 import { TabCekDokter } from './components/tabs/TabCekDokter';
@@ -32,6 +33,15 @@ export const App: React.FC = () => {
     setError,
   } = useScheduleStore();
 
+  const [loveStreak, setLoveStreak] = useState(0);
+  const loveStreakTimerRef = useRef<number | null>(null);
+
+  const handleIncrementLoveStreak = useCallback(() => {
+    setLoveStreak((prev) => prev + 1);
+    if (loveStreakTimerRef.current) window.clearTimeout(loveStreakTimerRef.current);
+    loveStreakTimerRef.current = window.setTimeout(() => setLoveStreak(0), 10000);
+  }, []);
+
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
@@ -39,6 +49,9 @@ export const App: React.FC = () => {
     if (typeof window.scrollTo === 'function') {
       window.scrollTo(0, 0);
     }
+    return () => {
+      if (loveStreakTimerRef.current) window.clearTimeout(loveStreakTimerRef.current);
+    };
   }, []);
 
   const activeViewNurse = activeTab === 'INTIP_PERAWAT' ? selectedNurse : 'Afiz';
@@ -65,7 +78,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen flex flex-col pb-24 transition-colors duration-500"
+      className="min-h-[100dvh] block pb-28 transition-colors duration-500"
       style={{ backgroundColor: activeTheme.canvasBg, color: activeTheme.textPrimary }}
     >
       <SkyHeader
@@ -74,6 +87,8 @@ export const App: React.FC = () => {
         activeNurse={activeViewNurse}
         onReturnToAfiz={() => setActiveTab('HARI_INI')}
         onQuickUpload={(files) => uploadFile(files)}
+        loveStreak={loveStreak}
+        onIncrementStreak={handleIncrementLoveStreak}
       />
 
       <main className="flex-1 max-w-xl w-full mx-auto px-3.5 pt-2">
@@ -156,6 +171,13 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+
+      <FloatingScrollUsagi
+        theme={activeTheme}
+        activeTab={activeTab}
+        loveStreak={loveStreak}
+        onIncrementStreak={handleIncrementLoveStreak}
+      />
 
       <FloatingDock
         activeTab={activeTab}

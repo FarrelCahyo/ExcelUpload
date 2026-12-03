@@ -29,7 +29,7 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center px-4 py-8"
+      className="min-h-[100dvh] block px-4 py-8"
       style={{
         background: `linear-gradient(180deg, ${theme.skyFrom} 0%, ${theme.canvasBg} 52%)`,
       }}
@@ -38,7 +38,7 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
         initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="w-full max-w-sm"
+        className="w-full max-w-sm mx-auto"
       >
         <div
           className="rounded-[28px] p-5 relative"
