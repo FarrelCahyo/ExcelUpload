@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { useScheduleStore } from './hooks/useScheduleStore';
 import { getNurseDayView } from './utils/excelParser';
@@ -31,6 +31,15 @@ export const App: React.FC = () => {
     error,
     setError,
   } = useScheduleStore();
+
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
+  }, []);
 
   const activeViewNurse = activeTab === 'INTIP_PERAWAT' ? selectedNurse : 'Afiz';
 

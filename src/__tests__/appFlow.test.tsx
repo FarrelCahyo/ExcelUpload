@@ -25,6 +25,7 @@ import { TabUploadPic } from '../components/tabs/TabUploadPic';
 import { UsagiNurseMascot } from '../components/kawaii/UsagiNurseMascot';
 import { WeekStrip } from '../components/kawaii/WeekStrip';
 import { FloatingDock } from '../components/layout/FloatingDock';
+import { SkyHeader } from '../components/layout/SkyHeader';
 import { SHIFT_THEMES } from '../theme/shiftThemes';
 import { getDoctorAvatarAsset } from '../utils/doctorAvatar';
 import { SwapOverride } from '../types/schedule';
@@ -344,6 +345,19 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     expect(streakBadge).not.toBeNull();
     expect(streakBadge?.textContent).toContain('Disayang ×3');
 
+    for (let i = 0; i < 4; i += 1) {
+      await act(async () => {
+        btn!.click();
+      });
+    }
+    const streak7 = host.querySelector('[data-testid="usagi-love-streak"]');
+    expect(streak7?.textContent).toContain('Disayang ×7');
+    expect(streak7?.className).toContain('w-auto');
+    expect(streak7?.className).toContain('max-w-none');
+    expect(streak7?.className).toContain('px-3.5');
+    expect(streak7?.className).toContain('whitespace-nowrap');
+    expect(streak7?.className).toContain('shrink-0');
+
     await act(async () => {
       root.unmount();
     });
@@ -436,6 +450,18 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     document.body.appendChild(host);
     const root = createRoot(host);
 
+    const weekStripSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/kawaii/WeekStrip.tsx'),
+      'utf8'
+    );
+    expect(weekStripSrc).not.toContain('scrollIntoView');
+
+    const scrollIntoViewCalls: unknown[] = [];
+    const origScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (...args: unknown[]) {
+      scrollIntoViewCalls.push(args);
+    } as typeof Element.prototype.scrollIntoView;
+
     const scrollCalls: Array<ScrollToOptions | undefined> = [];
     const origScrollTo = Element.prototype.scrollTo;
     Element.prototype.scrollTo = function (opts?: ScrollToOptions) {
@@ -487,14 +513,23 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
       const lastCall = scrollCalls[scrollCalls.length - 1];
       expect(lastCall?.behavior).toBe('smooth');
       expect((lastCall?.left ?? 0)).toBeGreaterThan(500);
+      expect(scrollIntoViewCalls).toHaveLength(0);
     } finally {
       Element.prototype.scrollTo = origScrollTo;
+      Element.prototype.scrollIntoView = origScrollIntoView;
     }
 
-    // Shift WebP assets rendered & zero system shift emojis across Hari Ini, Cek Dokter, Intip Perawat & Upload
+    // Shift WebP assets rendered, SkyHeader has pt-safe, and zero system shift emojis
     await act(async () => {
       root.render(
         <>
+          <SkyHeader
+            theme={SHIFT_THEMES.strawberry}
+            periodBadge="NOVEMBER 2026"
+            activeNurse="Afiz"
+            onReturnToAfiz={() => {}}
+            onQuickUpload={async () => {}}
+          />
           <TabHariIniAfiz
             book={book}
             selectedDate="2026-11-13"
@@ -537,6 +572,9 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     expect(renderedSrcs).toContain('/assets/kawaii/shift-sore.webp');
     expect(renderedSrcs).toContain('/assets/kawaii/shift-lembur.webp');
     expect(renderedSrcs).toContain('/assets/kawaii/shift-cuti.webp');
+
+    const headerContent = host.querySelector('header .pt-safe');
+    expect(headerContent).not.toBeNull();
 
     const text = host.textContent || '';
     expect(text).not.toMatch(/[☀️🌙✨🔥🎉🛌🌴⚡💕]/u);

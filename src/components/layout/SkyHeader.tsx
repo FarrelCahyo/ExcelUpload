@@ -221,10 +221,10 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
       </div>
 
       {/* Main Sky Header Content (z-30 sits cleanly above bottom cloud-wave z-10) */}
-      <div className="relative z-30 max-w-xl mx-auto px-4 pt-5 pb-[72px] pointer-events-none">
+      <div className="relative z-30 max-w-xl mx-auto px-4 pt-safe pb-[72px] pointer-events-none">
         <div className="flex items-start justify-between gap-2 pointer-events-none">
           {/* Left Column: Puffy 3D Sticker Logo + Hearts + Period & Quick File Pills */}
-          <div className="mt-5 pl-1 flex-1 min-w-0 pointer-events-auto">
+          <div className="mt-4 pl-1 flex-1 min-w-0 pointer-events-auto">
             <div className="relative inline-block">
               <h1
                 className="sheyla-puffy-logo text-[38px] sm:text-[42px] transition-colors duration-300"
@@ -347,7 +347,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
           </div>
 
           {/* Right Column: Large Usagi Berry Nurse */}
-          <div className="shrink-0 mt-1 mr-0.5 pointer-events-auto">
+          <div className="shrink-0 mt-2 mr-0.5 pointer-events-auto">
             <UsagiNurseMascot
               theme={theme}
               nurseName={activeNurse}

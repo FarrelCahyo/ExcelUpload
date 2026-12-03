@@ -116,11 +116,11 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
         </motion.button>
       </div>
 
-      {/* Horizontal Swipeable Tactile Plush 3D Date Strip (relative keeps offsetLeft exact) */}
+      {/* Horizontal Swipeable Tactile Plush 3D Date Strip (horizontal-only scroll, never shifts window.scrollY) */}
       <div
         ref={scrollRef}
         data-testid="week-strip-scroll"
-        className="relative flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 pb-2 px-0.5"
+        className="relative flex items-center gap-1.5 overflow-x-auto overflow-y-hidden touch-pan-x overscroll-x-contain no-scrollbar pt-2 pb-2 px-0.5"
       >
         {dates.map((dISO) => {
           const sum = nurseAllDays[dISO];
