@@ -539,7 +539,7 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     expect(renderedSrcs).toContain('/assets/kawaii/shift-cuti.webp');
 
     const text = host.textContent || '';
-    expect(text).not.toMatch(/[☀️🌙✨🔥🎉🛌🌴⚡]/u);
+    expect(text).not.toMatch(/[☀️🌙✨🔥🎉🛌🌴⚡💕]/u);
 
     // Every visible form control enforces >= 16px utility to prevent iOS Safari auto-zoom
     const controls = Array.from(host.querySelectorAll('input:not([type="file"]), select'));

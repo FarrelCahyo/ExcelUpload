@@ -192,61 +192,58 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
         </motion.div>
       </motion.button>
 
-      {/* Petting Love Streak Pill + Speech Bubble (floating overlay below Usagi, zero header reflow) */}
-      {(isBlushOverload || showBubble) && (
-        <div className="absolute right-0 top-[calc(100%-8px)] z-30 w-[352px] max-w-[calc(100vw-24px)] flex items-center justify-end gap-2 pointer-events-none">
-          <AnimatePresence>
-            {isBlushOverload && (
-              <motion.div
-                key={`streak-${streak}`}
-                data-testid="usagi-love-streak"
-                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.72, y: 6 }}
-                animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-                className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-display font-extrabold whitespace-nowrap pointer-events-none"
-                style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.94)',
-                  color: theme.textPrimary,
-                  border: '1.5px solid #FFFFFF',
-                  boxShadow: `0 5px 14px ${theme.cardGlow}`,
-                }}
-              >
-                <img
-                  src="/assets/kawaii/heart-glossy.webp"
-                  alt=""
-                  aria-hidden="true"
-                  className="w-3.5 h-3.5 object-contain shrink-0"
-                />
-                <span>Disayang ×{streak}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+      {/* Independently anchored Love Streak Pill & Speech Bubble (fixed positions, zero layout jump/clipping) */}
+      <AnimatePresence>
+        {isBlushOverload && (
+          <motion.div
+            key="love-streak-pill"
+            data-testid="usagi-love-streak"
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.78, y: 6 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.85, y: 4 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+            className="absolute right-[212px] top-[calc(100%+4px)] z-30 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-display font-extrabold whitespace-nowrap shrink-0 pointer-events-none"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.96)',
+              color: theme.textPrimary,
+              border: '1.5px solid #FFFFFF',
+              boxShadow: `0 5px 14px ${theme.cardGlow}`,
+            }}
+          >
+            <img
+              src="/assets/kawaii/heart-glossy.webp"
+              alt=""
+              aria-hidden="true"
+              className="w-3.5 h-3.5 object-contain shrink-0"
+            />
+            <span>Disayang ×{streak}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-          <AnimatePresence>
-            {showBubble && (
-              <motion.div
-                key={`bubble-${tapCount}-${quote}`}
-                role="status"
-                aria-live="polite"
-                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.86, y: 6 }}
-                animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 4 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-                className="rounded-[18px] px-3 py-1.5 text-[11px] font-bold leading-snug text-center max-w-[172px] pointer-events-none"
-                style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.96)',
-                  color: theme.textPrimary,
-                  border: '1.5px solid #FFFFFF',
-                  boxShadow: `0 6px 16px ${theme.cardGlow}`,
-                }}
-              >
-                {quote}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
+      <AnimatePresence mode="wait">
+        {showBubble && (
+          <motion.div
+            key="usagi-speech-bubble"
+            data-testid="usagi-speech-bubble"
+            role="status"
+            aria-live="polite"
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.88, y: 6 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 4 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+            className="absolute right-0 top-[calc(100%+2px)] z-30 w-max max-w-[202px] rounded-[18px] px-3 py-1.5 text-[11px] font-bold leading-snug text-center pointer-events-none"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.97)',
+              color: theme.textPrimary,
+              border: '1.5px solid #FFFFFF',
+              boxShadow: `0 6px 16px ${theme.cardGlow}`,
+            }}
+          >
+            {quote}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -44,7 +44,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
 
   return (
     <header
-      className="relative overflow-hidden transition-colors duration-500"
+      className="relative overflow-x-clip overflow-y-visible transition-colors duration-500"
       style={{
         background: `linear-gradient(180deg, ${theme.skyFrom} 0%, ${theme.skyTo} 100%)`,
       }}
@@ -220,8 +220,8 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
         />
       </div>
 
-      {/* Main Sky Header Content */}
-      <div className="relative z-20 max-w-xl mx-auto px-4 pt-5 pb-11 pointer-events-none">
+      {/* Main Sky Header Content (z-30 sits cleanly above bottom cloud-wave z-10) */}
+      <div className="relative z-30 max-w-xl mx-auto px-4 pt-5 pb-[72px] pointer-events-none">
         <div className="flex items-start justify-between gap-2 pointer-events-none">
           {/* Left Column: Puffy 3D Sticker Logo + Hearts + Period & Quick File Pills */}
           <div className="mt-5 pl-1 flex-1 min-w-0 pointer-events-auto">
