@@ -3,6 +3,7 @@ import { Search, Clock, Crown, X } from 'lucide-react';
 import { ParsedScheduleBook, SwapOverride } from '../../types/schedule';
 import { applySwapsToDayAssignments } from '../../utils/excelParser';
 import { SHIFT_THEMES, ShiftThemeToken } from '../../theme/shiftThemes';
+import { getDoctorAvatarAsset } from '../../utils/doctorAvatar';
 
 interface TabCekDokterProps {
   book: ParsedScheduleBook;
@@ -56,8 +57,8 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
       <section
         className="rounded-[24px] p-4"
         style={{
-          backgroundColor: theme.surfaceBg,
-          border: `1.5px solid ${theme.borderCard}`,
+          background: 'linear-gradient(180deg, #FFFFFF 0%, #FFFDFD 100%)',
+          border: '1.5px solid rgba(255, 255, 255, 0.95)',
           boxShadow: theme.tonalShadow,
         }}
       >
@@ -136,7 +137,12 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
               className="rounded-full px-3 py-1 text-[11px] font-display font-bold transition cursor-pointer"
               style={
                 periodFilter === 'ALL'
-                  ? { backgroundColor: theme.accent, color: '#FFFFFF' }
+                  ? {
+                      background: theme.buttonGradient,
+                      color: '#FFFFFF',
+                      border: '1.5px solid #FFFFFF',
+                      boxShadow: theme.buttonShadow,
+                    }
                   : {
                       backgroundColor: theme.canvasBg,
                       color: theme.textPrimary,
@@ -275,17 +281,22 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
                       slot.doctors.map((doc, i) => (
                         <div
                           key={i}
-                          className="rounded-[14px] px-3 py-2 flex items-center gap-2"
+                          className="rounded-[14px] px-2.5 py-2 flex items-center gap-2"
                           style={{
                             backgroundColor: slotTheme.canvasBg,
                             border: `1px solid ${slotTheme.pillSoftBorder}`,
                           }}
                         >
                           <img
-                            src="/assets/kawaii/strawberry-glossy.webp"
+                            src="/assets/kawaii/heart-glossy.webp"
                             alt=""
                             aria-hidden="true"
-                            className="w-3.5 h-3.5 object-contain shrink-0"
+                            className="w-3 h-3 object-contain shrink-0"
+                          />
+                          <img
+                            src={getDoctorAvatarAsset(doc)}
+                            alt={`Avatar ${doc}`}
+                            className="w-6 h-6 rounded-full object-cover shrink-0 border border-white drop-shadow-[0_2px_4px_rgba(244,114,182,0.2)]"
                           />
                           <span
                             className="font-display font-bold text-xs"

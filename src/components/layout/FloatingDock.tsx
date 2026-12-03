@@ -1,5 +1,4 @@
 import React from 'react';
-import { CalendarDays, Stethoscope, Users, Upload, type LucideIcon } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { BerryTab } from '../../hooks/useScheduleStore';
 import { ShiftThemeToken } from '../../theme/shiftThemes';
@@ -13,12 +12,12 @@ interface FloatingDockProps {
 const DOCK_ITEMS: Array<{
   id: BerryTab;
   label: string;
-  Icon: LucideIcon;
+  asset: string;
 }> = [
-  { id: 'HARI_INI', label: 'Hari Ini', Icon: CalendarDays },
-  { id: 'CEK_DOKTER', label: 'Cek Dokter', Icon: Stethoscope },
-  { id: 'INTIP_PERAWAT', label: 'Intip Perawat', Icon: Users },
-  { id: 'UPLOAD_PIC', label: 'Upload & PIC', Icon: Upload },
+  { id: 'HARI_INI', label: 'Hari Ini', asset: '/assets/kawaii/dock-calendar.webp' },
+  { id: 'CEK_DOKTER', label: 'Cek Dokter', asset: '/assets/kawaii/dock-stethoscope.webp' },
+  { id: 'INTIP_PERAWAT', label: 'Intip Perawat', asset: '/assets/kawaii/dock-nurses.webp' },
+  { id: 'UPLOAD_PIC', label: 'Upload & PIC', asset: '/assets/kawaii/dock-upload.webp' },
 ];
 
 export const FloatingDock: React.FC<FloatingDockProps> = ({
@@ -31,22 +30,22 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   return (
     <nav
       aria-label="Navigasi Utama Sheyla"
-      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-md rounded-[26px] px-2 py-1.5 bg-white/80 backdrop-blur-lg shadow-frosted-dock"
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-md rounded-full p-1.5 bg-[#FFF5F9]/86 backdrop-blur-[18px] shadow-frosted-dock"
       style={{
-        border: `1.5px solid ${theme.borderCard}`,
+        border: '1.5px solid rgba(255, 255, 255, 0.95)',
       }}
     >
-      <div className="grid grid-cols-4 gap-1">
-        {DOCK_ITEMS.map(({ id, label, Icon }) => {
+      <div className="grid grid-cols-4 gap-1 items-center">
+        {DOCK_ITEMS.map(({ id, label, asset }) => {
           const isActive = activeTab === id;
           return (
             <motion.button
               key={id}
               type="button"
               onClick={() => onSelectTab(id)}
-              whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.93 }}
               aria-current={isActive ? 'page' : undefined}
-              className="relative rounded-[18px] py-1.5 px-1 flex flex-col items-center justify-center cursor-pointer transition-colors"
+              className="relative rounded-full py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors"
               style={{
                 color: isActive ? '#FFFFFF' : theme.textMuted,
               }}
@@ -59,22 +58,28 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                       ? { duration: 0 }
                       : { type: 'spring', stiffness: 360, damping: 28 }
                   }
-                  className="absolute inset-0 rounded-[18px]"
+                  className="absolute -inset-y-0.5 inset-x-0 rounded-full"
                   style={{
                     background: theme.buttonGradient,
-                    boxShadow: theme.buttonShadow,
+                    border: '1.5px solid rgba(255, 255, 255, 0.8)',
+                    boxShadow: `inset 0 2px 5px rgba(255, 255, 255, 0.55), 0 6px 16px ${theme.cardGlow}`,
                   }}
                 />
               )}
-              <span
-                className="relative z-10 w-6 h-6 rounded-full flex items-center justify-center"
+              <img
+                src={asset}
+                alt=""
+                aria-hidden="true"
+                width={26}
+                height={26}
+                className="relative z-10 w-[26px] h-[26px] object-contain shrink-0 pointer-events-none"
                 style={{
-                  backgroundColor: isActive ? 'rgba(255, 255, 255, 0.22)' : theme.pillSoftBg,
+                  filter: isActive
+                    ? 'drop-shadow(0 3px 5px rgba(74, 21, 37, 0.20))'
+                    : 'drop-shadow(0 3px 5px rgba(74, 21, 37, 0.14))',
                 }}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
-              </span>
-              <span className="relative z-10 font-display font-bold text-[10px] mt-0.5 truncate max-w-full">
+              />
+              <span className="relative z-10 font-display font-bold text-[10px] leading-tight truncate max-w-full">
                 {label}
               </span>
             </motion.button>

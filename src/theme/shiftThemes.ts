@@ -14,6 +14,10 @@ export interface ShiftThemeToken {
   surfaceBg: string;
   pillSoftBg: string;
   pillSoftBorder: string;
+  pillPlushBg: string;
+  slotHead: string;
+  slotBg: string;
+  slotBorder: string;
   accent: string;
   highlight: string;
   ribbon: string;
@@ -21,6 +25,7 @@ export interface ShiftThemeToken {
   textPrimary: string;
   textMuted: string;
   borderCard: string;
+  cardGlow: string;
   dotColor: string;
   tonalShadow: string;
   buttonShadow: string;
@@ -37,21 +42,26 @@ export const SHIFT_THEMES: Record<ShiftThemeToken['id'], ShiftThemeToken> = {
     skyFrom: '#FFF3D6',
     skyTo: '#FFD9E4',
     canvasBg: '#FFF9F7',
-    surfaceBg: '#FFFDFC',
-    pillSoftBg: '#FFF0F3',
-    pillSoftBorder: '#FFD4DF',
+    surfaceBg: '#FFFFFF',
+    pillSoftBg: '#FFE8EC',
+    pillSoftBorder: '#FFD6CA',
+    pillPlushBg: 'linear-gradient(180deg, #FFFDF9 0%, #FFEFE8 100%)',
+    slotHead: '#FFE2D9',
+    slotBg: '#FFFCFA',
+    slotBorder: '#FFD6CA',
     accent: '#E85D75',
-    highlight: '#F06A82',
+    highlight: '#E85D75',
     ribbon: '#FF9EB5',
-    buttonGradient: 'linear-gradient(135deg, #FF9EB5 0%, #E85D75 100%)',
+    buttonGradient: 'linear-gradient(180deg, #FF8BA0 0%, #E85D75 100%)',
     textPrimary: '#4E2332',
-    textMuted: '#8B5063',
-    borderCard: '#FFD5E0',
+    textMuted: '#8E5A68',
+    borderCard: '#FFD6CA',
+    cardGlow: 'rgba(232, 93, 117, 0.18)',
     dotColor: '#F59E0B',
     tonalShadow:
-      '0 14px 32px -8px rgba(232, 93, 117, 0.16), 0 4px 12px -4px rgba(78, 35, 50, 0.05), inset 0 2px 4px rgba(255, 255, 255, 0.90)',
+      'inset 0 4px 12px rgba(255, 255, 255, 1), inset 0 -5px 12px rgba(255, 198, 186, 0.22), 0 14px 30px rgba(232, 93, 117, 0.18)',
     buttonShadow:
-      '0 8px 20px -4px rgba(232, 93, 117, 0.28), inset 0 1.5px 2px rgba(255, 255, 255, 0.45)',
+      'inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 8px 18px rgba(232, 93, 117, 0.24)',
     underBounceGlow: 'rgba(255, 158, 181, 0.34)',
   },
   twilight: {
@@ -60,24 +70,29 @@ export const SHIFT_THEMES: Record<ShiftThemeToken['id'], ShiftThemeToken> = {
     statusLabel: 'Shift Sore',
     mood: 'moon',
     usagiAsset: '/assets/kawaii/usagi-moon.webp',
-    skyFrom: '#F5E6FF',
+    skyFrom: '#F3E4FF',
     skyTo: '#FFDDF0',
     canvasBg: '#FCF8FF',
-    surfaceBg: '#FFFDFC',
-    pillSoftBg: '#F9EEFF',
-    pillSoftBorder: '#EAD3FA',
+    surfaceBg: '#FFFFFF',
+    pillSoftBg: '#F3E8FF',
+    pillSoftBorder: '#E3CBFF',
+    pillPlushBg: 'linear-gradient(180deg, #FFFFFF 0%, #F5ECFF 100%)',
+    slotHead: '#EAD8FF',
+    slotBg: '#FDFBFF',
+    slotBorder: '#E3CBFF',
     accent: '#9348D8',
     highlight: '#A855F7',
     ribbon: '#F48FB1',
-    buttonGradient: 'linear-gradient(135deg, #F48FB1 0%, #9348D8 100%)',
+    buttonGradient: 'linear-gradient(180deg, #B575F2 0%, #9348D8 100%)',
     textPrimary: '#421D52',
-    textMuted: '#784E8C',
-    borderCard: '#EAD4FA',
+    textMuted: '#7B548E',
+    borderCard: '#E3CBFF',
+    cardGlow: 'rgba(147, 72, 216, 0.18)',
     dotColor: '#A855F7',
     tonalShadow:
-      '0 14px 32px -8px rgba(147, 72, 216, 0.15), 0 4px 12px -4px rgba(244, 143, 177, 0.16), inset 0 2px 4px rgba(255, 255, 255, 0.90)',
+      'inset 0 4px 12px rgba(255, 255, 255, 1), inset 0 -5px 12px rgba(227, 203, 255, 0.28), 0 14px 30px rgba(147, 72, 216, 0.18)',
     buttonShadow:
-      '0 8px 20px -4px rgba(147, 72, 216, 0.26), inset 0 1.5px 2px rgba(255, 255, 255, 0.45)',
+      'inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 8px 18px rgba(147, 72, 216, 0.24)',
     underBounceGlow: 'rgba(244, 143, 177, 0.34)',
   },
   strawberry: {
@@ -88,22 +103,27 @@ export const SHIFT_THEMES: Record<ShiftThemeToken['id'], ShiftThemeToken> = {
     usagiAsset: '/assets/kawaii/usagi-lembur.webp',
     skyFrom: '#FFE0EC',
     skyTo: '#FFB8D2',
-    canvasBg: '#FFF6F9',
-    surfaceBg: '#FFFDFC',
-    pillSoftBg: '#FFE7F0',
-    pillSoftBorder: '#FBCFE8',
-    accent: '#E11D48',
-    highlight: '#FF4D79',
+    canvasBg: '#FFF5F8',
+    surfaceBg: '#FFFFFF',
+    pillSoftBg: '#FFE4EE',
+    pillSoftBorder: '#FFD0DF',
+    pillPlushBg: 'linear-gradient(180deg, #FFFDFC 0%, #FFEAF1 100%)',
+    slotHead: '#FFD6E2',
+    slotBg: '#FFF9FB',
+    slotBorder: '#FFD0DF',
+    accent: '#FF4D79',
+    highlight: '#FF4677',
     ribbon: '#FF6B9D',
-    buttonGradient: 'linear-gradient(135deg, #FF6B9D 0%, #E11D48 100%)',
+    buttonGradient: 'linear-gradient(180deg, #FF759F 0%, #FF4677 100%)',
     textPrimary: '#4A1525',
-    textMuted: '#8A4B5C',
-    borderCard: '#FBC2D7',
-    dotColor: '#FF4D79',
+    textMuted: '#8E5266',
+    borderCard: '#FFD0DF',
+    cardGlow: 'rgba(244, 114, 182, 0.24)',
+    dotColor: '#FF4677',
     tonalShadow:
-      '0 14px 34px -8px rgba(225, 29, 72, 0.20), 0 4px 12px -4px rgba(74, 21, 37, 0.06), inset 0 2px 4px rgba(255, 255, 255, 0.90)',
+      'inset 0 4px 12px rgba(255, 255, 255, 1), inset 0 -5px 12px rgba(255, 182, 210, 0.24), 0 14px 30px rgba(244, 114, 182, 0.24)',
     buttonShadow:
-      '0 8px 22px -4px rgba(225, 29, 72, 0.30), inset 0 1.5px 2px rgba(255, 255, 255, 0.45)',
+      'inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 8px 18px rgba(244, 114, 182, 0.28)',
     underBounceGlow: 'rgba(255, 107, 157, 0.36)',
   },
   matcha: {
@@ -115,21 +135,26 @@ export const SHIFT_THEMES: Record<ShiftThemeToken['id'], ShiftThemeToken> = {
     skyFrom: '#E6FAF0',
     skyTo: '#FFE6F0',
     canvasBg: '#F8FDFB',
-    surfaceBg: '#FFFDFC',
-    pillSoftBg: '#EDFBF4',
-    pillSoftBorder: '#C7EFE0',
+    surfaceBg: '#FFFFFF',
+    pillSoftBg: '#E3F7ED',
+    pillSoftBorder: '#C5EBD8',
+    pillPlushBg: 'linear-gradient(180deg, #FFFFFF 0%, #ECF9F2 100%)',
+    slotHead: '#D5F3E3',
+    slotBg: '#FBFFFD',
+    slotBorder: '#C5EBD8',
     accent: '#2D936C',
     highlight: '#34A87B',
     ribbon: '#FFA8C5',
-    buttonGradient: 'linear-gradient(135deg, #FFA8C5 0%, #2D936C 100%)',
+    buttonGradient: 'linear-gradient(180deg, #57B891 0%, #2D936C 100%)',
     textPrimary: '#234237',
-    textMuted: '#4E7466',
-    borderCard: '#F8D4E2',
+    textMuted: '#547A6C',
+    borderCard: '#C5EBD8',
+    cardGlow: 'rgba(45, 147, 108, 0.16)',
     dotColor: '#34D399',
     tonalShadow:
-      '0 14px 32px -8px rgba(45, 147, 108, 0.14), 0 4px 12px -4px rgba(255, 168, 197, 0.18), inset 0 2px 4px rgba(255, 255, 255, 0.90)',
+      'inset 0 4px 12px rgba(255, 255, 255, 1), inset 0 -5px 12px rgba(197, 235, 216, 0.28), 0 14px 30px rgba(45, 147, 108, 0.16)',
     buttonShadow:
-      '0 8px 20px -4px rgba(45, 147, 108, 0.24), inset 0 1.5px 2px rgba(255, 255, 255, 0.45)',
+      'inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 8px 18px rgba(45, 147, 108, 0.24)',
     underBounceGlow: 'rgba(255, 168, 197, 0.36)',
   },
 };

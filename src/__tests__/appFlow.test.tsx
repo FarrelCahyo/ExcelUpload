@@ -20,7 +20,9 @@ import {
 } from '../hooks/useScheduleStore';
 import { TabHariIniAfiz } from '../components/tabs/TabHariIniAfiz';
 import { UsagiNurseMascot } from '../components/kawaii/UsagiNurseMascot';
+import { FloatingDock } from '../components/layout/FloatingDock';
 import { SHIFT_THEMES } from '../theme/shiftThemes';
+import { getDoctorAvatarAsset } from '../utils/doctorAvatar';
 import { SwapOverride } from '../types/schedule';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -337,6 +339,80 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     const streakBadge = host.querySelector('[data-testid="usagi-love-streak"]');
     expect(streakBadge).not.toBeNull();
     expect(streakBadge?.textContent).toContain('Disayang ×3');
+
+    await act(async () => {
+      root.unmount();
+    });
+    host.remove();
+  });
+
+  it('renders 3D doctor avatars, dayoff-pillow.webp on off days, and 3D dock icons with 0 checkboxes', async () => {
+    expect(getDoctorAvatarAsset('Prof. Darmono')).toBe('/assets/kawaii/doc-senior.webp');
+    expect(getDoctorAvatarAsset('dr. Witjitra')).toBe('/assets/kawaii/doc-female.webp');
+    expect(getDoctorAvatarAsset('dr. Firsza')).toBe('/assets/kawaii/doc-female.webp');
+    expect(getDoctorAvatarAsset('dr. Nur Anna')).toBe('/assets/kawaii/doc-female.webp');
+    expect(getDoctorAvatarAsset('dr. Dadang Sp.OT')).toBe('/assets/kawaii/doc-male.webp');
+    expect(getDoctorAvatarAsset('dr. Antonius')).toBe('/assets/kawaii/doc-male.webp');
+
+    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
+    const buf = fs.readFileSync(filePath);
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    // Lembur 2 Slot renders all 3 doctor avatar kinds + 3D ribbon bow
+    await act(async () => {
+      root.render(
+        <TabHariIniAfiz
+          book={book}
+          selectedDate="2026-11-13"
+          onSelectDate={() => {}}
+          selectedNurse="Afiz"
+        />
+      );
+    });
+    const srcs = Array.from(host.querySelectorAll('img')).map((img) => img.getAttribute('src'));
+    expect(srcs).toContain('/assets/kawaii/ribbon-bow.webp');
+    expect(srcs).toContain('/assets/kawaii/doc-senior.webp');
+    expect(srcs).toContain('/assets/kawaii/doc-female.webp');
+    expect(srcs).toContain('/assets/kawaii/doc-male.webp');
+    expect(srcs).toContain('/assets/kawaii/heart-glossy.webp');
+    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+
+    // Hari Libur (Minggu 8 Nov) renders dayoff-pillow.webp
+    await act(async () => {
+      root.render(
+        <TabHariIniAfiz
+          book={book}
+          selectedDate="2026-11-08"
+          onSelectDate={() => {}}
+          selectedNurse="Afiz"
+        />
+      );
+    });
+    expect(host.querySelector('[data-testid="dayoff-card"]')).not.toBeNull();
+    const offSrcs = Array.from(host.querySelectorAll('img')).map((img) => img.getAttribute('src'));
+    expect(offSrcs).toContain('/assets/kawaii/dayoff-pillow.webp');
+    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+
+    // FloatingDock renders all 4 3D WebP icons
+    await act(async () => {
+      root.render(
+        <FloatingDock
+          activeTab="HARI_INI"
+          onSelectTab={() => {}}
+          theme={SHIFT_THEMES.strawberry}
+        />
+      );
+    });
+    const dockSrcs = Array.from(host.querySelectorAll('img')).map((img) => img.getAttribute('src'));
+    expect(dockSrcs).toContain('/assets/kawaii/dock-calendar.webp');
+    expect(dockSrcs).toContain('/assets/kawaii/dock-stethoscope.webp');
+    expect(dockSrcs).toContain('/assets/kawaii/dock-nurses.webp');
+    expect(dockSrcs).toContain('/assets/kawaii/dock-upload.webp');
 
     await act(async () => {
       root.unmount();

@@ -154,8 +154,8 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
         aria-label="Kalender Bulanan Visual"
         className="rounded-[24px] p-4"
         style={{
-          backgroundColor: activeTheme.surfaceBg,
-          border: `1.5px solid ${activeTheme.borderCard}`,
+          background: 'linear-gradient(180deg, #FFFFFF 0%, #FFFDFD 100%)',
+          border: '1.5px solid rgba(255, 255, 255, 0.95)',
           boxShadow: activeTheme.tonalShadow,
         }}
       >

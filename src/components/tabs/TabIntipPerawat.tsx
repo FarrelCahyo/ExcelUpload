@@ -121,8 +121,8 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
         aria-label="Pemilih Rekan Perawat"
         className="rounded-[24px] p-3.5"
         style={{
-          backgroundColor: theme.surfaceBg,
-          border: `1.5px solid ${theme.borderCard}`,
+          background: 'linear-gradient(180deg, #FFFFFF 0%, #FFFDFD 100%)',
+          border: '1.5px solid rgba(255, 255, 255, 0.95)',
           boxShadow: theme.tonalShadow,
         }}
       >
@@ -191,8 +191,9 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
                 style={
                   isSelected
                     ? {
-                        backgroundColor: theme.accent,
+                        background: theme.buttonGradient,
                         color: '#FFFFFF',
+                        border: '1.5px solid #FFFFFF',
                         boxShadow: theme.buttonShadow,
                       }
                     : {

@@ -6,7 +6,7 @@
 }
 
 :root {
-  --bg-canvas: #FFF8FA;
+  --bg-canvas: #FFF5F8;
   --berry-dark: #4A1525;
   --berry-primary: #FF4D79;
 }
@@ -30,6 +30,16 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.sheyla-puffy-logo {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  -webkit-text-stroke: 8px #FFFFFF;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 5px 10px rgba(236, 72, 153, 0.22));
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -39,19 +49,11 @@ body {
   scrollbar-width: none;
 }
 
-/* Tactile card inner top highlight + tonal berry default shadow */
-.shadow-usagi-card {
-  box-shadow:
-    0 14px 32px -8px rgba(255, 77, 121, 0.14),
-    0 4px 12px -4px rgba(74, 21, 37, 0.05),
-    inset 0 2px 4px rgba(255, 255, 255, 0.85);
-}
-
+/* Frosted milk dock shadow matching v2.2 prototype */
 .shadow-frosted-dock {
   box-shadow:
-    0 12px 30px -6px rgba(74, 21, 37, 0.10),
-    0 4px 14px -2px rgba(255, 77, 121, 0.12),
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.92);
+    inset 0 2px 5px rgba(255, 255, 255, 0.95),
+    0 12px 28px rgba(74, 21, 37, 0.16);
 }
 
 /* GPU-only 60fps ambient animations (strictly transform & opacity) */
@@ -60,7 +62,7 @@ body {
     transform: translate3d(0px, 0px, 0);
   }
   50% {
-    transform: translate3d(14px, -4px, 0);
+    transform: translate3d(8px, -4px, 0);
   }
 }
 
@@ -69,17 +71,17 @@ body {
     transform: translate3d(0px, 0px, 0);
   }
   50% {
-    transform: translate3d(-12px, 3px, 0);
+    transform: translate3d(-8px, 4px, 0);
   }
 }
 
 @keyframes starTwinkle {
   0%, 100% {
-    transform: scale3d(1, 1, 1) rotate(0deg);
+    transform: scale3d(0.92, 0.92, 1);
     opacity: 0.72;
   }
   50% {
-    transform: scale3d(1.18, 1.18, 1) rotate(8deg);
+    transform: scale3d(1.12, 1.12, 1);
     opacity: 1;
   }
 }

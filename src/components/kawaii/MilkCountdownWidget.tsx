@@ -9,9 +9,9 @@ interface MilkCountdownWidgetProps {
 }
 
 const BUBBLE_SPAWNS = [
-  { x: -7, delay: 0, size: 6 },
-  { x: 2, delay: 0.08, size: 8 },
-  { x: 9, delay: 0.14, size: 5 },
+  { x: 14, delay: 0, size: 7 },
+  { x: 24, delay: 0.08, size: 9 },
+  { x: 34, delay: 0.14, size: 6 },
 ];
 
 export const MilkCountdownWidget: React.FC<MilkCountdownWidgetProps> = ({
@@ -21,51 +21,51 @@ export const MilkCountdownWidget: React.FC<MilkCountdownWidgetProps> = ({
   const shouldReduceMotion = useReducedMotion();
   const [shakeCount, setShakeCount] = useState(0);
 
+  const isOffToday = Boolean(countdown?.isTodayOff);
   const topText = countdown
-    ? countdown.isTodayOff
-      ? 'Hari ini'
-      : `${countdown.days} hari`
+    ? isOffToday
+      ? 'Libur!'
+      : `${countdown.days}`
     : 'Aktif';
   const bottomText = countdown
-    ? countdown.isTodayOff
-      ? 'libur/cuti!'
-      : 'lagi libur'
+    ? isOffToday
+      ? 'hari ini libur!'
+      : 'hari lagi libur'
     : 'semangat!';
 
   return (
     <motion.button
       type="button"
       onClick={() => setShakeCount((c) => c + 1)}
-      whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-      aria-label={`Botol Susu Stroberi Countdown: ${topText} ${bottomText}`}
+      whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+      aria-label={`Botol Susu Stroberi Countdown: ${countdown && !isOffToday ? `${countdown.days} hari lagi libur` : 'Hari ini libur/cuti!'}`}
       data-testid="milk-bottle-widget"
-      className="relative shrink-0 inline-flex items-center gap-2 rounded-[18px] px-2.5 py-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D79]"
+      className="relative shrink-0 inline-flex items-center gap-1.5 rounded-[18px] py-0.5 px-1 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D79]"
       style={{
-        backgroundColor: theme.pillSoftBg,
-        border: `1px solid ${theme.pillSoftBorder}`,
+        backgroundColor: 'transparent',
       }}
     >
-      {/* 3 Rising Pink Bubbles on Tap */}
+      {/* Rising Pink Bubbles on Tap */}
       <AnimatePresence>
         {shakeCount > 0 && !shouldReduceMotion && (
           <div
             key={`bubbles-${shakeCount}`}
             aria-hidden="true"
-            className="absolute left-6 top-0 pointer-events-none"
+            className="absolute left-0 top-1 pointer-events-none"
           >
             {BUBBLE_SPAWNS.map((b, i) => (
               <motion.span
                 key={i}
-                initial={{ opacity: 0, scale: 0.5, x: b.x, y: 4 }}
-                animate={{ opacity: [0, 0.95, 0], scale: [0.6, 1.15, 0.85], y: -26 }}
+                initial={{ opacity: 0, scale: 0.5, x: b.x, y: 2 }}
+                animate={{ opacity: [0, 0.95, 0], scale: [0.6, 1.2, 0.9], y: -30 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.75, delay: b.delay, ease: 'easeOut' }}
+                transition={{ duration: 0.78, delay: b.delay, ease: 'easeOut' }}
                 className="absolute rounded-full"
                 style={{
                   width: b.size,
                   height: b.size,
-                  backgroundColor: theme.ribbon,
-                  border: `1px solid ${theme.accent}`,
+                  backgroundColor: 'rgba(255, 130, 175, 0.88)',
+                  border: '1px solid #FFFFFF',
                 }}
               />
             ))}
@@ -77,29 +77,38 @@ export const MilkCountdownWidget: React.FC<MilkCountdownWidgetProps> = ({
         key={`bottle-${shakeCount}`}
         src="/assets/kawaii/milk-bottle.webp"
         alt="Botol Susu Stroberi Countdown"
-        width={46}
-        height={46}
+        width={48}
+        height={48}
         animate={
           !shouldReduceMotion && shakeCount > 0
-            ? { rotate: [0, -10, 10, -6, 5, 0], scale: [1, 1.08, 1] }
+            ? { rotate: [0, -12, 11, -7, 4, 0], scale: [1, 1.08, 1] }
             : undefined
         }
-        transition={{ duration: 0.45, ease: 'easeInOut' }}
-        className="animate-milk-float w-11 h-11 object-contain shrink-0 pointer-events-none"
+        transition={{ duration: 0.5, ease: 'easeInOut' }}
+        className="animate-milk-float w-12 h-12 object-contain shrink-0 pointer-events-none drop-shadow-[0_5px_8px_rgba(236,72,153,0.18)]"
       />
-      <div className="leading-tight text-left pr-0.5">
-        <div
-          className="font-display font-bold text-xs tabular-nums"
-          style={{ color: theme.accent }}
-        >
-          {topText}
-        </div>
-        <div
-          className="text-[10px] font-semibold"
+
+      <div className="text-center leading-[1.05] min-w-[44px]">
+        {isOffToday ? (
+          <img
+            src="/assets/kawaii/dayoff-pillow.webp"
+            alt="Libur"
+            className="w-7 h-7 object-contain mx-auto mb-0.5 pointer-events-none"
+          />
+        ) : (
+          <span
+            className="block font-display font-extrabold text-[22px] tabular-nums"
+            style={{ color: theme.textPrimary }}
+          >
+            {topText}
+          </span>
+        )}
+        <span
+          className="block text-[9.5px] font-bold leading-tight max-w-[52px]"
           style={{ color: theme.textMuted }}
         >
           {bottomText}
-        </div>
+        </span>
       </div>
     </motion.button>
   );

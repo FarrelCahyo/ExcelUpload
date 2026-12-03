@@ -44,32 +44,34 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
   }, [selectedDate]);
 
   return (
-    <section aria-label="Pemilih Tanggal Mingguan" className="space-y-2">
+    <section aria-label="Pemilih Tanggal Mingguan" className="space-y-2.5">
       {/* Quick Actions Row */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <motion.button
             type="button"
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
             onClick={onJumpToday}
             className="rounded-full px-3 py-1 font-display font-bold text-[11px] cursor-pointer"
             style={{
-              backgroundColor: theme.pillSoftBg,
+              background: theme.pillPlushBg,
               color: theme.textPrimary,
-              border: `1px solid ${theme.borderCard}`,
+              border: '1.5px solid rgba(255, 255, 255, 0.95)',
+              boxShadow: `inset 0 2px 3px rgba(255, 255, 255, 0.95), 0 4px 10px ${theme.cardGlow}`,
             }}
           >
             Hari Ini
           </motion.button>
           <motion.button
             type="button"
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
             onClick={onJumpTomorrow}
             className="rounded-full px-3 py-1 font-display font-bold text-[11px] cursor-pointer"
             style={{
-              backgroundColor: theme.surfaceBg,
+              background: theme.pillPlushBg,
               color: theme.textMuted,
-              border: `1px solid ${theme.borderCard}`,
+              border: '1.5px solid rgba(255, 255, 255, 0.95)',
+              boxShadow: `inset 0 2px 3px rgba(255, 255, 255, 0.95), 0 4px 10px ${theme.cardGlow}`,
             }}
           >
             Besok →
@@ -78,20 +80,22 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
 
         <motion.button
           type="button"
-          whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
           onClick={onToggleOvertimeFilter}
           className="inline-flex items-center gap-1 rounded-full px-3 py-1 font-display font-bold text-[11px] cursor-pointer"
           style={
             onlyOvertimeFilter
               ? {
-                  backgroundColor: '#E11D48',
+                  background: 'linear-gradient(180deg, #FF759F 0%, #FF4677 100%)',
                   color: '#FFFFFF',
-                  boxShadow: '0 6px 14px -4px rgba(225, 29, 72, 0.35)',
+                  border: '1.5px solid #FFFFFF',
+                  boxShadow: 'inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 6px 14px rgba(244, 114, 182, 0.34)',
                 }
               : {
-                  backgroundColor: '#FFE4EE',
+                  background: 'linear-gradient(180deg, #FFFDFC 0%, #FFE4EE 100%)',
                   color: '#9F1239',
-                  border: '1px solid #FBCFE8',
+                  border: '1.5px solid rgba(255, 255, 255, 0.95)',
+                  boxShadow: 'inset 0 2px 3px rgba(255, 255, 255, 0.95), 0 4px 10px rgba(244, 114, 182, 0.16)',
                 }
           }
         >
@@ -100,16 +104,16 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
         </motion.button>
       </div>
 
-      {/* Horizontal Swipeable Date Strip */}
+      {/* Horizontal Swipeable Tactile Plush 3D Date Strip */}
       <div
         ref={scrollRef}
-        className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5 snap-x snap-mandatory"
+        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 pb-2 px-0.5 snap-x snap-mandatory"
       >
         {dates.map((dISO) => {
           const sum = nurseAllDays[dISO];
           const isSelected = dISO === selectedDate;
           const ddNum = parseInt(dISO.split('-')[2], 10);
-          const dayShort = (sum?.dayNameID || '').slice(0, 3);
+          const dayShort = (sum?.dayNameID || '').slice(0, 3).toUpperCase();
           const dotColor = sum ? getStatusDotColor(sum.status) : '#CBD5E1';
 
           return (
@@ -118,37 +122,39 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
               ref={isSelected ? selectedRef : undefined}
               type="button"
               onClick={() => onSelectDate(dISO)}
-              whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 20 }}
               aria-pressed={isSelected}
-              className="snap-center shrink-0 min-w-[48px] rounded-2xl py-2 px-2 flex flex-col items-center justify-center transition-colors duration-200 cursor-pointer"
+              className="snap-center shrink-0 min-w-[47px] rounded-[16px] pt-[7px] pb-1.5 px-1 flex flex-col items-center justify-center gap-[1px] cursor-pointer"
               style={
                 isSelected
                   ? {
                       background: theme.buttonGradient,
                       color: '#FFFFFF',
-                      boxShadow: theme.buttonShadow,
-                      transform: 'translateY(-1px)',
+                      border: '2.5px solid #FFFFFF',
+                      boxShadow: `inset 0 2px 4px rgba(255, 255, 255, 0.55), 0 6px 16px ${theme.cardGlow}`,
+                      transform: 'translateY(-2px)',
                     }
                   : {
-                      backgroundColor: theme.surfaceBg,
+                      background: theme.pillPlushBg,
                       color: theme.textPrimary,
-                      border: `1px solid ${theme.borderCard}`,
+                      border: '1.5px solid rgba(255, 255, 255, 0.92)',
+                      boxShadow: `inset 0 2px 3px rgba(255, 255, 255, 0.95), 0 4px 10px ${theme.cardGlow}`,
                     }
               }
             >
               <span
-                className="text-[10px] font-bold uppercase leading-none"
-                style={{ color: isSelected ? 'rgba(255,255,255,0.92)' : theme.textMuted }}
+                className="text-[9.5px] font-bold tracking-[0.03em] leading-none"
+                style={{ color: isSelected ? 'rgba(255, 255, 255, 0.94)' : theme.textMuted }}
               >
                 {dayShort}
               </span>
-              <span className="font-display font-bold text-[15px] leading-tight tabular-nums mt-1">
+              <span className="font-display font-extrabold text-[16px] leading-[1.15] tabular-nums mt-0.5">
                 {ddNum}
               </span>
               <span
                 aria-hidden="true"
-                className="w-1.5 h-1.5 rounded-full mt-1"
+                className="w-[5px] h-[5px] rounded-full mt-0.5"
                 style={{
                   backgroundColor: isSelected ? '#FFFFFF' : dotColor,
                 }}

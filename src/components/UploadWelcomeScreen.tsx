@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { Upload, AlertCircle, Sparkles } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { SHIFT_THEMES } from '../theme/shiftThemes';
-import { CoquetteRibbonBow } from './kawaii/CoquetteOrnaments';
 
 interface UploadWelcomeScreenProps {
   onUploadFile: (files: FileList | File[]) => Promise<void>;
@@ -42,19 +41,26 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
         className="w-full max-w-sm"
       >
         <div
-          className="rounded-[28px] p-5 relative overflow-hidden"
+          className="rounded-[28px] p-5 relative"
           style={{
-            backgroundColor: theme.surfaceBg,
-            border: `1.5px solid ${theme.borderCard}`,
+            background: 'linear-gradient(180deg, #FFFFFF 0%, #FFFDFD 100%)',
+            border: '1.5px solid rgba(255, 255, 255, 0.95)',
             boxShadow: theme.tonalShadow,
           }}
         >
+          <img
+            src="/assets/kawaii/ribbon-bow.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-5 -right-2.5 w-16 h-16 rotate-12 object-contain z-20 drop-shadow-[0_6px_10px_rgba(236,72,153,0.22)]"
+          />
+
           {/* Kawaii Sky Hero Banner */}
           <div
-            className="rounded-[18px] p-4 text-center relative overflow-hidden"
+            className="rounded-[20px] p-4 text-center relative overflow-hidden"
             style={{
               background: `linear-gradient(180deg, ${theme.skyFrom} 0%, ${theme.skyTo} 100%)`,
-              border: `1px solid ${theme.borderCard}`,
+              border: '1.5px solid rgba(255, 255, 255, 0.9)',
             }}
           >
             <img
@@ -71,28 +77,30 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
             />
 
             <div className="relative z-10 flex flex-col items-center">
-              <CoquetteRibbonBow
-                ribbonColor={theme.ribbon}
-                accentColor={theme.accent}
-                size={36}
-                className="mb-1"
-              />
               <img
                 src="/assets/kawaii/usagi-sunny.webp"
                 alt="Usagi Berry Nurse"
-                className="w-24 h-24 object-contain drop-shadow-[0_8px_16px_rgba(74,21,37,0.12)]"
+                className="w-28 h-28 object-contain drop-shadow-[0_10px_14px_rgba(74,21,37,0.14)]"
               />
-              <h1
-                className="font-display text-2xl font-bold tracking-tight mt-1"
-                style={{ color: theme.textPrimary }}
-              >
-                Sheyla <span style={{ color: theme.highlight }}>UsagiBerry</span>
-              </h1>
+              <div className="relative inline-block mt-1">
+                <h1
+                  className="sheyla-puffy-logo text-[34px]"
+                  style={{ color: theme.accent }}
+                >
+                  Sheyla
+                </h1>
+                <img
+                  src="/assets/kawaii/heart-glossy.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-4 h-4 object-contain absolute -top-2 -right-4 pointer-events-none"
+                />
+              </div>
               <p
-                className="mt-1 text-xs font-medium"
+                className="mt-1.5 text-xs font-bold"
                 style={{ color: theme.textMuted }}
               >
-                Asisten Jadwal Dinas Klinik Afiz
+                Asisten Jadwal Dinas Klinik Afiz ✨
               </p>
             </div>
           </div>

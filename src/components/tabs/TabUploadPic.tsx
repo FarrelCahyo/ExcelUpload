@@ -6,7 +6,6 @@ import {
   FileSpreadsheet,
   Award,
   Bell,
-  Heart,
   RefreshCw,
   ArrowLeftRight,
   Copy,
@@ -359,7 +358,8 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             disabled={!activeSlot}
             className="sm:col-span-2 rounded-[14px] py-2 px-4 font-display font-bold text-xs text-white cursor-pointer disabled:opacity-50"
             style={{
-              backgroundColor: theme.accent,
+              background: theme.buttonGradient,
+              border: '1.5px solid rgba(255, 255, 255, 0.8)',
               boxShadow: theme.buttonShadow,
             }}
           >
@@ -489,9 +489,9 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             border: `1px solid ${theme.pillSoftBorder}`,
           }}
         >
-          <Heart className="w-3.5 h-3.5 fill-current" />
+          <img src="/assets/kawaii/heart-glossy.webp" alt="" aria-hidden="true" className="w-3.5 h-3.5 object-contain" />
           <span>Dibuat khusus dengan penuh sayang untuk Afiz</span>
-          <Heart className="w-3.5 h-3.5 fill-current" />
+          <img src="/assets/kawaii/heart-glossy.webp" alt="" aria-hidden="true" className="w-3.5 h-3.5 object-contain" />
         </div>
       </section>
     </div>

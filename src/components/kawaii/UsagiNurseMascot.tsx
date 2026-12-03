@@ -3,7 +3,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { ShiftThemeToken } from '../../theme/shiftThemes';
 import { pickRandomUsagiQuote } from '../../data/usagiQuotes';
-import { MiniFloatingHeart } from './CoquetteOrnaments';
 
 interface UsagiNurseMascotProps {
   theme: ShiftThemeToken;
@@ -13,18 +12,18 @@ interface UsagiNurseMascotProps {
   initialShowBubble?: boolean;
 }
 
-const HEART_RAIN_OFFSETS = [
-  { x: -34, y: -46, delay: 0.0, size: 13 },
-  { x: -12, y: -56, delay: 0.08, size: 15 },
-  { x: 14, y: -52, delay: 0.05, size: 12 },
-  { x: 32, y: -40, delay: 0.12, size: 14 },
-  { x: 0, y: -64, delay: 0.16, size: 11 },
+const PETTING_PARTICLES = [
+  { x: -34, y: -44, delay: 0.0, size: 18, asset: '/assets/kawaii/heart-glossy.webp' },
+  { x: -12, y: -56, delay: 0.07, size: 19, asset: '/assets/kawaii/strawberry-glossy.webp' },
+  { x: 16, y: -50, delay: 0.04, size: 16, asset: '/assets/kawaii/heart-glossy.webp' },
+  { x: 32, y: -38, delay: 0.11, size: 17, asset: '/assets/kawaii/strawberry-glossy.webp' },
+  { x: 2, y: -64, delay: 0.14, size: 15, asset: '/assets/kawaii/heart-glossy.webp' },
 ];
 
 export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
   theme,
   nurseName = 'Afiz',
-  size = 122,
+  size = 136,
   className = '',
   initialShowBubble = false,
 }) => {
@@ -80,7 +79,7 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
           scalar: overloadNow ? 0.85 : 0.72,
           ticks: 50,
           origin: { x: originX, y: originY },
-          colors: ['#FF4D79', '#FF9EB5', '#FFF3D6', '#F48FB1', '#E11D48'],
+          colors: ['#FF4677', '#FF9EB5', '#FFF3D6', '#F48FB1', '#E11D48'],
           disableForReducedMotion: true,
         });
       } catch {
@@ -99,62 +98,8 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
   };
 
   return (
-    <div className={`relative inline-flex items-end select-none ${className}`}>
-      {/* Petting Love Streak Badge (Tap 3x+) */}
-      <AnimatePresence>
-        {isBlushOverload && (
-          <motion.div
-            key={`streak-${streak}`}
-            data-testid="usagi-love-streak"
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7, y: 6 }}
-            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-            className="absolute -top-3 right-0 z-40 rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold text-white whitespace-nowrap pointer-events-none"
-            style={{
-              background: theme.buttonGradient,
-              boxShadow: theme.buttonShadow,
-            }}
-          >
-            Disayang ×{streak} 💕
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Speech Bubble to the left of Usagi */}
-      <AnimatePresence>
-        {showBubble && (
-          <motion.div
-            key={`bubble-${tapCount}-${quote}`}
-            role="status"
-            aria-live="polite"
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.86, y: 6 }}
-            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 4 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-            className="absolute right-[90%] bottom-6 z-30 w-44 sm:w-52 rounded-2xl px-3 py-2 text-[11px] font-semibold leading-snug pointer-events-none"
-            style={{
-              backgroundColor: theme.surfaceBg,
-              color: theme.textPrimary,
-              border: `1.5px solid ${theme.borderCard}`,
-              boxShadow: theme.tonalShadow,
-            }}
-          >
-            <span>{quote}</span>
-            <span
-              aria-hidden="true"
-              className="absolute -right-1.5 bottom-3 w-3 h-3 rotate-45"
-              style={{
-                backgroundColor: theme.surfaceBg,
-                borderRight: `1.5px solid ${theme.borderCard}`,
-                borderTop: `1.5px solid ${theme.borderCard}`,
-              }}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Interactive 3D Usagi Button (stationary tap hitbox, inner idle float) */}
+    <div className={`relative w-[134px] shrink-0 inline-flex flex-col items-end select-none ${className}`}>
+      {/* Interactive 3D Usagi Button (outer button stays stationary for reliable taps) */}
       <motion.button
         ref={btnRef}
         type="button"
@@ -164,9 +109,9 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
         whileTap={
           shouldReduceMotion
             ? undefined
-            : { scaleX: 1.12, scaleY: 0.88 }
+            : { scaleX: 1.13, scaleY: 0.87 }
         }
-        transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 18 }}
         className="relative cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D79] rounded-full"
         style={{ width: size, height: size }}
       >
@@ -175,7 +120,7 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
             shouldReduceMotion
               ? undefined
               : {
-                  y: [0, -5, 0],
+                  y: [0, -6, 0],
                 }
           }
           transition={
@@ -185,7 +130,7 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
                   y: { repeat: Infinity, duration: 3.4, ease: 'easeInOut' },
                 }
           }
-          className="relative w-full h-full"
+          className="relative w-full h-full flex items-center justify-center"
         >
           {/* Soft Blush Overload Aura */}
           <AnimatePresence>
@@ -193,7 +138,10 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
               <motion.span
                 key={`glow-${tapCount}`}
                 initial={{ opacity: 0, scale: 0.72 }}
-                animate={{ opacity: isBlushOverload ? 0.95 : 0.75, scale: isBlushOverload ? 1.15 : 1.04 }}
+                animate={{
+                  opacity: isBlushOverload ? 0.95 : 0.75,
+                  scale: isBlushOverload ? 1.16 : 1.05,
+                }}
                 exit={{ opacity: 0, scale: 1.25 }}
                 transition={{ duration: 0.45 }}
                 className="absolute inset-1 rounded-full pointer-events-none"
@@ -204,85 +152,101 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
             )}
           </AnimatePresence>
 
-          {/* Mood-specific Sparkles & Petting Heart Rain on Tap */}
+          {/* 3D Floating Hearts & Strawberries on Tap */}
           <AnimatePresence>
             {showBlushBurst && !shouldReduceMotion && (
-              <>
-                {isBlushOverload ? (
-                  HEART_RAIN_OFFSETS.map((h, i) => (
-                    <motion.span
-                      key={`heart-${tapCount}-${i}`}
-                      initial={{ opacity: 0, scale: 0.4, x: 0, y: 12 }}
-                      animate={{ opacity: [0, 1, 0], scale: [0.5, 1.1, 0.8], x: h.x, y: h.y }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.95, delay: h.delay, ease: 'easeOut' }}
-                      className="absolute top-3 left-1/2 pointer-events-none"
-                    >
-                      <MiniFloatingHeart
-                        color={i % 2 === 0 ? theme.accent : theme.ribbon}
-                        size={h.size}
-                      />
-                    </motion.span>
-                  ))
-                ) : (
-                  <>
-                    <motion.img
-                      key={`s1-${tapCount}`}
-                      src={
-                        theme.mood === 'lembur'
-                          ? '/assets/kawaii/strawberry-glossy.webp'
-                          : '/assets/kawaii/star-chubby.webp'
-                      }
-                      alt=""
-                      aria-hidden="true"
-                      initial={{ opacity: 0, scale: 0.3, x: 0, y: 12 }}
-                      animate={{ opacity: [0, 1, 0], scale: [0.4, 1.05, 0.7], x: -18, y: -18 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.75, ease: 'easeOut' }}
-                      className="w-6 h-6 object-contain absolute top-1 left-1 pointer-events-none"
-                    />
-                    <motion.img
-                      key={`s2-${tapCount}`}
-                      src="/assets/kawaii/star-chubby.webp"
-                      alt=""
-                      aria-hidden="true"
-                      initial={{ opacity: 0, scale: 0.3, x: 0, y: 10 }}
-                      animate={{ opacity: [0, 1, 0], scale: [0.4, 0.95, 0.6], x: 14, y: -22 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.8, ease: 'easeOut' }}
-                      className="w-5 h-5 object-contain absolute top-2 right-1 pointer-events-none"
-                    />
-                  </>
-                )}
-
-                {theme.mood === 'sleepy' && (
-                  <motion.span
-                    key={`sleep-bubble-${tapCount}`}
-                    initial={{ opacity: 0, scale: 0.5, y: 0 }}
-                    animate={{ opacity: [0, 0.85, 0], scale: [0.6, 1.35, 1.5], y: -24 }}
+              <div
+                key={`particles-${tapCount}`}
+                aria-hidden="true"
+                className="absolute inset-0 pointer-events-none overflow-visible"
+              >
+                {PETTING_PARTICLES.slice(0, isBlushOverload ? 5 : 3).map((item, idx) => (
+                  <motion.img
+                    key={idx}
+                    src={item.asset}
+                    alt=""
+                    initial={{ opacity: 0, scale: 0.5, x: 0, y: 0 }}
+                    animate={{
+                      opacity: [0, 1, 0],
+                      scale: [0.6, 1.18, 0.9],
+                      x: item.x,
+                      y: item.y,
+                    }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.9, ease: 'easeOut' }}
-                    className="w-5 h-5 rounded-full bg-white/80 border border-[#FFA8C5] absolute top-2 left-4 pointer-events-none"
+                    transition={{ duration: 0.9, delay: item.delay, ease: 'easeOut' }}
+                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 object-contain"
+                    style={{ width: item.size, height: item.size }}
                   />
-                )}
-              </>
+                ))}
+              </div>
             )}
           </AnimatePresence>
 
-          <motion.img
-            key={theme.usagiAsset}
+          <img
             src={theme.usagiAsset}
             alt={`Usagi Berry Nurse - ${theme.statusLabel}`}
             width={size}
             height={size}
-            initial={shouldReduceMotion ? false : { opacity: 0.6, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-            className="w-full h-full object-contain drop-shadow-[0_10px_18px_rgba(78,35,50,0.14)] pointer-events-none"
-            draggable={false}
+            className="relative z-10 w-full h-full object-contain drop-shadow-[0_10px_14px_rgba(74,21,37,0.14)] pointer-events-none"
           />
         </motion.div>
       </motion.button>
+
+      {/* Petting Love Streak Pill + Speech Bubble (floating overlay below Usagi, zero header reflow) */}
+      {(isBlushOverload || showBubble) && (
+        <div className="absolute right-0 top-[calc(100%-8px)] z-30 w-[352px] max-w-[calc(100vw-24px)] flex items-center justify-end gap-2 pointer-events-none">
+          <AnimatePresence>
+            {isBlushOverload && (
+              <motion.div
+                key={`streak-${streak}`}
+                data-testid="usagi-love-streak"
+                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.72, y: 6 }}
+                animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 20 }}
+                className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-display font-extrabold whitespace-nowrap pointer-events-none"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.94)',
+                  color: theme.textPrimary,
+                  border: '1.5px solid #FFFFFF',
+                  boxShadow: `0 5px 14px ${theme.cardGlow}`,
+                }}
+              >
+                <img
+                  src="/assets/kawaii/heart-glossy.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 object-contain shrink-0"
+                />
+                <span>Disayang ×{streak}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {showBubble && (
+              <motion.div
+                key={`bubble-${tapCount}-${quote}`}
+                role="status"
+                aria-live="polite"
+                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.86, y: 6 }}
+                animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 4 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                className="rounded-[18px] px-3 py-1.5 text-[11px] font-bold leading-snug text-center max-w-[172px] pointer-events-none"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.96)',
+                  color: theme.textPrimary,
+                  border: '1.5px solid #FFFFFF',
+                  boxShadow: `0 6px 16px ${theme.cardGlow}`,
+                }}
+              >
+                {quote}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 };
