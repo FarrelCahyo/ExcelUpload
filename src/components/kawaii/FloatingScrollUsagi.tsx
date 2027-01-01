@@ -125,7 +125,7 @@ export const FloatingScrollUsagi: React.FC<FloatingScrollUsagiProps> = ({
               ? { duration: 0.14 }
               : { type: 'spring', stiffness: 320, damping: 24 }
           }
-          className="fixed right-3 bottom-[88px] z-40 pointer-events-none select-none"
+          className="fixed right-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+76px)] z-40 pointer-events-none select-none"
         >
           <motion.div
             animate={{ x: isPeeking ? 52 : 0 }}
@@ -187,7 +187,7 @@ export const FloatingScrollUsagi: React.FC<FloatingScrollUsagiProps> = ({
                 aria-label="Kembali ke paling atas"
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.88 }}
                 onClick={handleBackToTop}
-                className="pointer-events-auto mb-1 w-[26px] h-[26px] rounded-full inline-flex items-center justify-center cursor-pointer"
+                className="pointer-events-auto mb-1 w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer"
                 style={{
                   background: 'linear-gradient(180deg, #FFFFFF 0%, #FFEAF2 100%)',
                   color: theme.accent,
@@ -212,7 +212,7 @@ export const FloatingScrollUsagi: React.FC<FloatingScrollUsagiProps> = ({
                     return next;
                   });
                 }}
-                className="pointer-events-auto mr-0.5 w-5 h-7 rounded-full inline-flex items-center justify-center cursor-pointer"
+                className="pointer-events-auto mr-0.5 w-7 h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
                 style={{
                   backgroundColor: 'rgba(255, 255, 255, 0.9)',
                   color: theme.textMuted,

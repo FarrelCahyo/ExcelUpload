@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Search, Clock, Crown, X } from 'lucide-react';
 import { ParsedScheduleBook, SwapOverride } from '../../types/schedule';
 import { applySwapsToDayAssignments } from '../../utils/excelParser';
+import { formatFullDateID, formatShortDateID } from '../../utils/dateFormat';
 import { SHIFT_THEMES, ShiftThemeToken } from '../../theme/shiftThemes';
 import { getDoctorAvatarAsset } from '../../utils/doctorAvatar';
 import { ShiftIcon } from '../kawaii/ShiftIcon';
@@ -63,7 +64,7 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
           boxShadow: theme.tonalShadow,
         }}
       >
-        <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
           <div className="min-w-0">
             <h2
               className="font-display text-base font-bold"
@@ -74,7 +75,7 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
             <p className="text-[11px] truncate" style={{ color: theme.textMuted }}>
               Jadwal poli tanggal{' '}
               <span className="font-bold" style={{ color: theme.accent }}>
-                {daySchedule?.dayNameID}, {selectedDate}
+                {formatFullDateID(selectedDate, daySchedule?.dayNameID)}
               </span>
             </p>
           </div>
@@ -83,7 +84,7 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
             aria-label="Pilih Tanggal Direktori"
             value={selectedDate}
             onChange={(e) => onSelectDate(e.target.value)}
-            className="shrink-0 rounded-full px-3 py-1 font-display font-bold text-[16px] leading-tight focus:outline-none cursor-pointer"
+            className="w-full sm:w-auto shrink-0 rounded-full px-3 py-1.5 font-display font-bold text-[16px] leading-tight focus:outline-none cursor-pointer"
             style={{
               backgroundColor: theme.pillSoftBg,
               color: theme.textPrimary,
@@ -92,7 +93,7 @@ export const TabCekDokter: React.FC<TabCekDokterProps> = ({
           >
             {sortedDates.map((d) => (
               <option key={d} value={d}>
-                {book.dates[d].dayNameID.slice(0, 3)}, {d.slice(5)}
+                {formatShortDateID(d, book.dates[d].dayNameID)}
               </option>
             ))}
           </select>

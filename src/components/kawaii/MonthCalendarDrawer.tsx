@@ -4,31 +4,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DailyStatus, NurseDaySummary } from '../../types/schedule';
 import { ShiftThemeToken } from '../../theme/shiftThemes';
 import { getShiftIconKind, ShiftIcon } from './ShiftIcon';
-
-const MONTH_NAMES_ID = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
+import { formatFullDateID, formatMonthYearID } from '../../utils/dateFormat';
 
 const WEEKDAYS_MON_FIRST = ['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN'];
-
-export function formatMonthYearID(dateISO: string): string {
-  const parts = dateISO.split('-');
-  if (parts.length !== 3) return '';
-  const year = parseInt(parts[0], 10);
-  const monthIdx = parseInt(parts[1], 10) - 1;
-  return `${MONTH_NAMES_ID[monthIdx] || ''} ${year}`.trim();
-}
 
 export function getGummyTileAppearance(status: DailyStatus): {
   background: string;
@@ -108,6 +86,32 @@ export const MonthCalendarDrawer: React.FC<MonthCalendarDrawerProps> = ({
     }
   }, [isOpen, selectedDate]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  const monthStats = useMemo(() => {
+    let lembur = 0;
+    let pagi = 0;
+    let sore = 0;
+    let cutiOff = 0;
+    for (const d of availableDates) {
+      const st = nurseAllDays[d]?.status;
+      if (st === 'LEMBUR_2_SLOT') lembur += 1;
+      else if (st === 'REGULER_PAGI') pagi += 1;
+      else if (st === 'REGULER_SORE') sore += 1;
+      else if (st === 'CUTI_LP' || st === 'LIBUR_OFF') cutiOff += 1;
+    }
+    return { lembur, pagi, sore, cutiOff };
+  }, [availableDates, nurseAllDays]);
+
   const activeMonthKey = availableMonths.includes(viewMonthKey)
     ? viewMonthKey
     : availableMonths[0] || selectedDate.slice(0, 7);
@@ -158,6 +162,7 @@ export const MonthCalendarDrawer: React.FC<MonthCalendarDrawerProps> = ({
       {isOpen && (
         <motion.div
           key="month-calendar-drawer"
+          id="month-calendar-drawer"
           data-testid="month-calendar-drawer"
           initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.98 }}
           animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
@@ -265,7 +270,7 @@ export const MonthCalendarDrawer: React.FC<MonthCalendarDrawerProps> = ({
                   type="button"
                   data-drawer-date={cell.dateISO}
                   aria-pressed={isSelected}
-                  aria-label={`Pilih ${cell.dateISO}`}
+                  aria-label={`Pilih ${formatFullDateID(cell.dateISO, cell.summary.dayNameID)}`}
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.91 }}
                   transition={{ type: 'spring', stiffness: 360, damping: 20 }}
                   onClick={() => {
@@ -304,26 +309,26 @@ export const MonthCalendarDrawer: React.FC<MonthCalendarDrawerProps> = ({
             })}
           </div>
 
-          {/* Compact Shift Legend */}
+          {/* Compact Shift Legend with Consistent Counts */}
           <div
-            className="mt-3 pt-2.5 border-t flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] font-display font-bold"
+            className="mt-3 pt-2.5 border-t flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] font-display font-bold tabular-nums"
             style={{ borderColor: theme.slotBorder, color: theme.textMuted }}
           >
             <span className="inline-flex items-center gap-1">
               <ShiftIcon kind="pagi" size={14} />
-              <span>Pagi</span>
+              <span>Pagi {monthStats.pagi}x</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <ShiftIcon kind="sore" size={14} />
-              <span>Sore</span>
+              <span>Sore {monthStats.sore}x</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <ShiftIcon kind="lembur" size={14} />
-              <span>Lembur</span>
+              <span>Lembur {monthStats.lembur}x</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <ShiftIcon kind="cuti" size={14} />
-              <span>Cuti/Libur</span>
+              <span>Cuti/Libur {monthStats.cutiOff}x</span>
             </span>
           </div>
         </motion.div>

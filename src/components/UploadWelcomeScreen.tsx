@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Upload, AlertCircle, Sparkles } from 'lucide-react';
+import { Upload, AlertCircle, Sparkles, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { SHIFT_THEMES } from '../theme/shiftThemes';
 
@@ -7,21 +7,30 @@ interface UploadWelcomeScreenProps {
   onUploadFile: (files: FileList | File[]) => Promise<void>;
   isLoading: boolean;
   error: string | null;
+  onDismissError?: () => void;
 }
 
 export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
   onUploadFile,
   isLoading,
   error,
+  onDismissError,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const shouldReduceMotion = useReducedMotion();
   const theme = SHIFT_THEMES.strawberry;
 
+  const openPicker = () => {
+    if (!isLoading) {
+      inputRef.current?.click();
+    }
+  };
+
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
+    if (isLoading) return;
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       await onUploadFile(e.dataTransfer.files);
     }
@@ -124,23 +133,45 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
           {error && (
             <div
               role="alert"
-              className="mb-3 rounded-[16px] bg-[#FFE4E6] border border-[#FDA4AF] p-3 flex items-start gap-2 text-[#9F1239] text-xs font-medium"
+              className="mb-3 rounded-[16px] bg-[#FFE4E6] border border-[#FDA4AF] p-3 flex items-start justify-between gap-2 text-[#9F1239] text-xs font-medium"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#E11D48]" />
-              <div>{error}</div>
+              <div className="flex items-start gap-2 min-w-0">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#E11D48]" />
+                <div className="break-words">{error}</div>
+              </div>
+              {onDismissError && (
+                <button
+                  type="button"
+                  onClick={onDismissError}
+                  aria-label="Tutup pesan error"
+                  className="p-0.5 rounded-full hover:bg-[#FECDD3] shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
           )}
 
           {/* Single-File Dropzone */}
           <div
+            role="button"
+            tabIndex={isLoading ? -1 : 0}
+            aria-disabled={isLoading}
+            aria-label="Pilih atau seret file jadwal spreadsheet"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openPicker();
+              }
+            }}
             onDragOver={(e) => {
               e.preventDefault();
-              setIsDragging(true);
+              if (!isLoading) setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
-            onClick={() => inputRef.current?.click()}
-            className="cursor-pointer rounded-[18px] border-2 border-dashed p-5 text-center transition-colors"
+            onClick={openPicker}
+            className="cursor-pointer rounded-[18px] border-2 border-dashed p-5 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D79] aria-disabled:opacity-70 aria-disabled:cursor-not-allowed"
             style={{
               borderColor: isDragging ? theme.accent : theme.highlight,
               backgroundColor: isDragging ? '#FFE4EE' : theme.canvasBg,
@@ -149,7 +180,7 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
             <input
               ref={inputRef}
               type="file"
-              accept=".xlsx,.xls"
+              accept=".xlsx,.xls,.xlsm,.ods,.csv"
               className="hidden"
               onChange={(e) => {
                 if (e.target.files && e.target.files.length > 0) {
@@ -172,25 +203,24 @@ export const UploadWelcomeScreen: React.FC<UploadWelcomeScreenProps> = ({
               className="font-display text-sm font-bold"
               style={{ color: theme.textPrimary }}
             >
-              {isLoading ? 'Meracik Jadwal Afiz...' : 'Upload 1 File Excel Jadwal (.xlsx)'}
+              {isLoading ? 'Meracik Jadwal Afiz...' : 'Upload 1 File Jadwal Spreadsheet'}
             </h2>
             <p className="text-[11px] mt-1 leading-snug" style={{ color: theme.textMuted }}>
-              Langsung aktif &amp; tersimpan aman di HP (tanpa upload ke server).
+              Mendukung .xlsx, .xls, .xlsm, .ods, dan .csv (maks 10 MB). Tersimpan aman di HP tanpa server.
             </p>
 
-            <motion.button
-              type="button"
-              disabled={isLoading}
-              whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
-              className="mt-3.5 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-white font-display font-bold text-xs cursor-pointer disabled:opacity-60"
+            <motion.span
+              aria-hidden="true"
+              whileTap={shouldReduceMotion || isLoading ? undefined : { scale: 0.96 }}
+              className="mt-3.5 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-white font-display font-bold text-xs"
               style={{
                 background: theme.buttonGradient,
                 boxShadow: theme.buttonShadow,
               }}
             >
               {isLoading ? <Sparkles className="w-3.5 h-3.5" /> : <Upload className="w-3.5 h-3.5" />}
-              <span>{isLoading ? 'Memproses...' : 'Pilih File Excel'}</span>
-            </motion.button>
+              <span>{isLoading ? 'Memproses...' : 'Pilih File Jadwal'}</span>
+            </motion.span>
           </div>
         </div>
       </motion.div>

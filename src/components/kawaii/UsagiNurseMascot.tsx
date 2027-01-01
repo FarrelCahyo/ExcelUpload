@@ -72,7 +72,7 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
     setQuote(
       nurseName.toLowerCase() === 'afiz'
         ? nextQuote
-        : nextQuote.replace(/Afiz|sayang/gi, nurseName)
+        : nextQuote.replace(/\b(?:Afiz|sayang)\b/gi, nurseName)
     );
     setShowBubble(true);
     setShowBlushBurst(true);
@@ -214,7 +214,7 @@ export const UsagiNurseMascot: React.FC<UsagiNurseMascotProps> = ({
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.85, y: 4 }}
             transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-            className="absolute right-[212px] top-[calc(100%-6px)] z-30 inline-flex items-center gap-1.5 w-auto max-w-none rounded-full px-3.5 py-1.5 text-[11.5px] font-display font-extrabold whitespace-nowrap shrink-0 pointer-events-none"
+            className="absolute right-[212px] max-[370px]:right-0 top-[calc(100%-6px)] max-[370px]:top-[calc(100%+44px)] z-30 inline-flex items-center gap-1.5 w-auto max-w-none rounded-full px-3.5 py-1.5 text-[11.5px] font-display font-extrabold whitespace-nowrap shrink-0 pointer-events-none"
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.96)',
               color: theme.textPrimary,

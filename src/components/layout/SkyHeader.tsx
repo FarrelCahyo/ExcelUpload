@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Upload, Crown } from 'lucide-react';
+import { Upload, Crown, RefreshCw } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ShiftThemeToken } from '../../theme/shiftThemes';
 import { UsagiNurseMascot } from '../kawaii/UsagiNurseMascot';
@@ -8,8 +8,10 @@ interface SkyHeaderProps {
   theme: ShiftThemeToken;
   periodBadge: string;
   activeNurse: string;
+  primaryNurse?: string;
   onReturnToAfiz: () => void;
   onQuickUpload: (files: FileList) => Promise<void>;
+  isLoading?: boolean;
   loveStreak?: number;
   onIncrementStreak?: () => void;
 }
@@ -18,14 +20,16 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
   theme,
   periodBadge,
   activeNurse,
+  primaryNurse = 'Afiz',
   onReturnToAfiz,
   onQuickUpload,
+  isLoading = false,
   loveStreak,
   onIncrementStreak,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
-  const isAfiz = activeNurse.toLowerCase() === 'afiz';
+  const isAfiz = activeNurse.toLowerCase() === primaryNurse.toLowerCase();
 
   const [cloudBounces, setCloudBounces] = useState<[number, number, number]>([0, 0, 0]);
   const [starSpins, setStarSpins] = useState<[number, number, number]>([0, 0, 0]);
@@ -143,7 +147,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
           onClick={() => spinStar(0)}
           aria-label="Sentuh bintang langit 1"
           data-testid="sky-star-0"
-          className="pointer-events-auto absolute top-6 left-[128px] w-[22px] h-[22px] cursor-pointer focus:outline-none"
+          className="pointer-events-auto absolute top-5 left-[123px] w-8 h-8 flex items-center justify-center cursor-pointer focus:outline-none"
         >
           <motion.div
             animate={
@@ -152,7 +156,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
                 : undefined
             }
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="animate-star-twinkle w-full h-full"
+            className="animate-star-twinkle w-[22px] h-[22px]"
           >
             <img
               src="/assets/kawaii/star-chubby.webp"
@@ -167,7 +171,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
           onClick={() => spinStar(1)}
           aria-label="Sentuh bintang langit 2"
           data-testid="sky-star-1"
-          className="pointer-events-auto absolute top-[116px] left-[138px] w-[18px] h-[18px] cursor-pointer focus:outline-none"
+          className="pointer-events-auto absolute top-[109px] left-[131px] w-8 h-8 flex items-center justify-center cursor-pointer focus:outline-none"
         >
           <motion.div
             animate={
@@ -177,7 +181,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
             }
             transition={{ duration: 0.5, ease: 'easeOut' }}
             style={{ animationDelay: '1.1s' }}
-            className="animate-star-twinkle w-full h-full"
+            className="animate-star-twinkle w-[18px] h-[18px]"
           >
             <img
               src="/assets/kawaii/star-chubby.webp"
@@ -192,7 +196,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
           onClick={() => spinStar(2)}
           aria-label="Sentuh bintang langit 3"
           data-testid="sky-star-2"
-          className="pointer-events-auto absolute top-[74px] right-3.5 w-5 h-5 cursor-pointer focus:outline-none"
+          className="pointer-events-auto absolute top-[68px] right-2 w-8 h-8 flex items-center justify-center cursor-pointer focus:outline-none"
         >
           <motion.div
             animate={
@@ -202,7 +206,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
             }
             transition={{ duration: 0.5, ease: 'easeOut' }}
             style={{ animationDelay: '1.8s' }}
-            className="animate-star-twinkle w-full h-full"
+            className="animate-star-twinkle w-5 h-5"
           >
             <img
               src="/assets/kawaii/star-chubby.webp"
@@ -258,11 +262,10 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
 
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               {periodBadge && (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Ketuk untuk mengganti file jadwal aktif"
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold backdrop-blur-sm transition-transform active:scale-95 cursor-pointer max-w-[210px]"
+                <span
+                  data-testid="header-period-badge"
+                  title={periodBadge}
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold backdrop-blur-sm max-w-[210px]"
                   style={{
                     backgroundColor: 'rgba(255, 255, 255, 0.84)',
                     color: theme.textPrimary,
@@ -277,13 +280,13 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
                     className="w-3.5 h-3.5 object-contain shrink-0"
                   />
                   <span className="truncate">{periodBadge}</span>
-                </button>
+                </span>
               )}
 
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".xlsx,.xls"
+                accept=".xlsx,.xls,.xlsm,.ods,.csv"
                 className="hidden"
                 onChange={(e) => {
                   if (e.target.files && e.target.files.length > 0) {
@@ -295,18 +298,23 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
 
               <button
                 type="button"
+                disabled={isLoading}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display font-bold text-[10.5px] whitespace-nowrap transition-transform active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display font-bold text-[10.5px] whitespace-nowrap transition-transform active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 style={{
                   backgroundColor: 'rgba(255, 255, 255, 0.88)',
                   color: theme.textPrimary,
                   border: '1px solid rgba(255, 255, 255, 0.95)',
                   boxShadow: `inset 0 1px 2px #FFFFFF, 0 4px 10px ${theme.cardGlow}`,
                 }}
-                title="Ganti jadwal dengan file Excel (.xlsx) baru"
+                title="Ganti jadwal dengan file spreadsheet baru (.xlsx, .xls, .xlsm, .ods, .csv)"
               >
-                <Upload className="w-3 h-3 shrink-0" style={{ color: theme.accent }} />
-                <span>Ganti File</span>
+                {isLoading ? (
+                  <RefreshCw className="w-3 h-3 shrink-0 animate-spin" style={{ color: theme.accent }} />
+                ) : (
+                  <Upload className="w-3 h-3 shrink-0" style={{ color: theme.accent }} />
+                )}
+                <span>{isLoading ? 'Memproses...' : 'Ganti File'}</span>
               </button>
 
               <span
@@ -338,7 +346,7 @@ export const SkyHeader: React.FC<SkyHeaderProps> = ({
                   }}
                 >
                   <Crown className="w-3 h-3 shrink-0" />
-                  <span>Afiz</span>
+                  <span>{primaryNurse}</span>
                 </button>
               )}
             </div>

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Bell, Calendar as CalendarIcon, ArrowRight } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
 import {
   NurseDaySummary,
   ParsedScheduleBook,
@@ -33,7 +34,9 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
   isPeekMode = false,
   onGoToPeekTab,
 }) => {
+  const shouldReduceMotion = useReducedMotion();
   const [onlyOvertimeFilter, setOnlyOvertimeFilter] = useState(false);
+  const [isMonthOpen, setIsMonthOpen] = useState(false);
 
   const sortedDates = useMemo(() => Object.keys(book.dates).sort(), [book.dates]);
 
@@ -56,8 +59,8 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
   }, [onlyOvertimeFilter, overtimeDates, sortedDates]);
 
   const currentSummary: NurseDaySummary = useMemo(
-    () => getNurseDayView(book, selectedDate, selectedNurse, swaps),
-    [book, selectedDate, selectedNurse, swaps]
+    () => nurseAllDays[selectedDate] ?? getNurseDayView(book, selectedDate, selectedNurse, swaps),
+    [nurseAllDays, book, selectedDate, selectedNurse, swaps]
   );
 
   const activeTheme = propTheme || getShiftTheme(currentSummary.status);
@@ -67,21 +70,31 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
     [book, selectedNurse, selectedDate, swaps]
   );
 
+  // Consistent across ALL dates in the schedule file (matches WeekStrip & MonthCalendarDrawer)
   const stats = useMemo(() => {
     let pagi = 0;
     let sore = 0;
     let lembur = 0;
-    let cuti = 0;
+    let cutiOff = 0;
     for (const d of sortedDates) {
-      if (book.dates[d].isSunday) continue;
       const st = nurseAllDays[d]?.status;
-      if (st === 'LEMBUR_2_SLOT') lembur++;
-      else if (st === 'REGULER_PAGI') pagi++;
-      else if (st === 'REGULER_SORE') sore++;
-      else if (st === 'CUTI_LP') cuti++;
+      if (st === 'LEMBUR_2_SLOT') lembur += 1;
+      else if (st === 'REGULER_PAGI') pagi += 1;
+      else if (st === 'REGULER_SORE') sore += 1;
+      else if (st === 'CUTI_LP' || st === 'LIBUR_OFF') cutiOff += 1;
     }
-    return { pagi, sore, lembur, cuti };
-  }, [sortedDates, book.dates, nurseAllDays]);
+    return { pagi, sore, lembur, cutiOff };
+  }, [sortedDates, nurseAllDays]);
+
+  const handleOpenMonthCalendar = () => {
+    setIsMonthOpen(true);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({
+        top: 0,
+        behavior: shouldReduceMotion ? 'auto' : 'smooth',
+      });
+    }
+  };
 
   const handleJumpOffset = (offsetDays: number) => {
     const now = new Date();
@@ -90,8 +103,8 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
     const mm = String(now.getMonth() + 1).padStart(2, '0');
     const dd = String(now.getDate()).padStart(2, '0');
     const targetISO = `${yyyy}-${mm}-${dd}`;
+    setOnlyOvertimeFilter(false);
     if (book.dates[targetISO]) {
-      setOnlyOvertimeFilter(false);
       onSelectDate(targetISO);
       return;
     }
@@ -129,6 +142,9 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
         }}
         onJumpToday={() => handleJumpOffset(0)}
         onJumpTomorrow={() => handleJumpOffset(1)}
+        isMonthOpen={isMonthOpen}
+        onToggleMonth={() => setIsMonthOpen((prev) => !prev)}
+        onSetMonthOpen={setIsMonthOpen}
       />
 
       {/* 2. Hero Klinik Pass ("Cute Ticket") */}
@@ -157,9 +173,10 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
         </div>
       )}
 
-      {/* 4. Compact Monthly Shift Map */}
+      {/* 4. Compact Monthly Shift Summary (Replaces Duplicate Calendar Grid) */}
       <section
-        aria-label="Kalender Bulanan Visual"
+        aria-label="Ringkasan Bulan Ini"
+        data-testid="monthly-summary-card"
         className="rounded-[24px] p-4"
         style={{
           background: 'linear-gradient(180deg, #FFFFFF 0%, #FFFDFD 100%)',
@@ -168,86 +185,76 @@ export const TabHariIniAfiz: React.FC<TabHariIniAfizProps> = ({
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="w-4 h-4" style={{ color: activeTheme.accent }} />
+          <div className="min-w-0">
             <h2
-              className="font-display text-sm font-bold"
+              className="font-display text-sm font-bold leading-tight"
               style={{ color: activeTheme.textPrimary }}
             >
-              Peta Dinas {selectedNurse}
+              Ringkasan Bulan Ini
             </h2>
+            <p className="text-[10.5px] font-semibold truncate" style={{ color: activeTheme.textMuted }}>
+              {selectedNurse} · {sortedDates.length} hari tercatat
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 text-[10px] font-display font-bold">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFE4EE] text-[#E11D48] px-2 py-0.5">
-              <ShiftIcon kind="lembur" size={14} />
-              <span>{stats.lembur}x</span>
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] text-[#D97706] px-2 py-0.5">
-              <ShiftIcon kind="pagi" size={14} />
-              <span>{stats.pagi}x</span>
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F3E8FF] text-[#7E22CE] px-2 py-0.5">
-              <ShiftIcon kind="sore" size={14} />
-              <span>{stats.sore}x</span>
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] text-[#15803D] px-2 py-0.5">
-              <ShiftIcon kind="cuti" size={14} />
-              <span>{stats.cuti}x</span>
-            </span>
-          </div>
+          <button
+            type="button"
+            data-testid="open-month-calendar-btn"
+            onClick={handleOpenMonthCalendar}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-display font-bold text-[11px] transition-transform active:scale-95 cursor-pointer"
+            style={{
+              backgroundColor: activeTheme.pillSoftBg,
+              color: activeTheme.accent,
+              border: `1px solid ${activeTheme.pillSoftBorder}`,
+            }}
+          >
+            <CalendarIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>Buka Kalender 1 Bulan</span>
+          </button>
         </div>
 
-        <div className="grid grid-cols-5 sm:grid-cols-7 gap-1.5">
-          {sortedDates.map((dISO) => {
-            const sum = nurseAllDays[dISO];
-            if (!sum) return null;
-            const ddNum = parseInt(dISO.split('-')[2], 10);
-            const isSelected = dISO === selectedDate;
-            const dayTheme = getShiftTheme(sum.status);
+        <div className="grid grid-cols-4 gap-1.5 text-center tabular-nums">
+          <div className="rounded-[16px] py-2 px-1 bg-[#FFE4EE] border border-[#FBCFE8]">
+            <div className="flex justify-center mb-0.5">
+              <ShiftIcon kind="lembur" size={18} />
+            </div>
+            <div className="font-display font-extrabold text-sm text-[#9F1239] leading-tight">
+              {stats.lembur}x
+            </div>
+            <div className="text-[10px] font-bold text-[#9F1239]/85 leading-tight">Lembur</div>
+          </div>
 
-            let statusLabel = 'Off';
-            if (sum.isSunday) {
-              statusLabel = 'Mgg';
-            } else if (sum.status === 'LEMBUR_2_SLOT') {
-              statusLabel = '2 Slot';
-            } else if (sum.status === 'REGULER_PAGI' || sum.status === 'REGULER_SORE') {
-              statusLabel = sum.slots[0]?.effectiveTime || '';
-            } else if (sum.status === 'CUTI_LP') {
-              statusLabel = 'Cuti';
-            }
+          <div className="rounded-[16px] py-2 px-1 bg-[#FEF3C7] border border-[#FDE68A]">
+            <div className="flex justify-center mb-0.5">
+              <ShiftIcon kind="pagi" size={18} />
+            </div>
+            <div className="font-display font-extrabold text-sm text-[#92400E] leading-tight">
+              {stats.pagi}x
+            </div>
+            <div className="text-[10px] font-bold text-[#92400E]/85 leading-tight">Pagi</div>
+          </div>
 
-            return (
-              <button
-                key={dISO}
-                type="button"
-                onClick={() => onSelectDate(dISO)}
-                className="rounded-xl p-1.5 text-center transition-transform active:scale-95 cursor-pointer"
-                style={{
-                  background: isSelected
-                    ? activeTheme.buttonGradient
-                    : sum.isSunday
-                    ? 'rgba(255,255,255,0.55)'
-                    : dayTheme.pillSoftBg,
-                  color: isSelected ? '#FFFFFF' : dayTheme.textPrimary,
-                  border: isSelected
-                    ? `1.5px solid ${activeTheme.accent}`
-                    : `1px solid ${dayTheme.pillSoftBorder}`,
-                  opacity: sum.isSunday && !isSelected ? 0.65 : 1,
-                }}
-              >
-                <div className="text-[9px] font-bold opacity-85 leading-none">
-                  {sum.dayNameID.slice(0, 3)}
-                </div>
-                <div className="font-display font-bold text-xs tabular-nums mt-0.5">
-                  {ddNum}
-                </div>
-                <div className="text-[9px] font-bold truncate leading-tight tabular-nums">
-                  {statusLabel}
-                </div>
-              </button>
-            );
-          })}
+          <div className="rounded-[16px] py-2 px-1 bg-[#F3E8FF] border border-[#DDD6FE]">
+            <div className="flex justify-center mb-0.5">
+              <ShiftIcon kind="sore" size={18} />
+            </div>
+            <div className="font-display font-extrabold text-sm text-[#6B21A8] leading-tight">
+              {stats.sore}x
+            </div>
+            <div className="text-[10px] font-bold text-[#6B21A8]/85 leading-tight">Sore</div>
+          </div>
+
+          <div className="rounded-[16px] py-2 px-1 bg-[#DCFCE7] border border-[#A7F3D0]">
+            <div className="flex justify-center mb-0.5">
+              <ShiftIcon kind="cuti" size={18} />
+            </div>
+            <div className="font-display font-extrabold text-sm text-[#166534] leading-tight">
+              {stats.cutiOff}x
+            </div>
+            <div className="text-[10px] font-bold text-[#166534]/85 leading-tight truncate">
+              Cuti/Libur
+            </div>
+          </div>
         </div>
       </section>
 

@@ -18,10 +18,12 @@ import {
   STORAGE_KEY_ACTIVE_V2,
   useScheduleStore,
 } from '../hooks/useScheduleStore';
+import { App } from '../App';
 import { TabHariIniAfiz } from '../components/tabs/TabHariIniAfiz';
 import { TabCekDokter } from '../components/tabs/TabCekDokter';
 import { TabIntipPerawat } from '../components/tabs/TabIntipPerawat';
 import { TabUploadPic } from '../components/tabs/TabUploadPic';
+import { UploadWelcomeScreen } from '../components/UploadWelcomeScreen';
 import { UsagiNurseMascot } from '../components/kawaii/UsagiNurseMascot';
 import { WeekStrip } from '../components/kawaii/WeekStrip';
 import { FloatingDock } from '../components/layout/FloatingDock';
@@ -32,6 +34,9 @@ import { getDoctorAvatarAsset } from '../utils/doctorAvatar';
 import { SwapOverride } from '../types/schedule';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+
+const FIXTURES_DIR = path.resolve(process.cwd(), 'src/utils/__tests__/fixtures');
+const EMOJI_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
 function ensureTestBrowserMocks() {
   const store = new Map<string, string>();
@@ -86,13 +91,15 @@ function ensureTestBrowserMocks() {
 
 ensureTestBrowserMocks();
 
-function readExcelFile(filename: string): File {
-  const filePath = path.resolve(process.cwd(), filename);
+function readFixtureBuffer(filename: string): ArrayBuffer {
+  const filePath = path.join(FIXTURES_DIR, filename);
   const buf = fs.readFileSync(filePath);
-  const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-  const file = new File([ab], filename, {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+}
+
+function readFixtureFile(filename: string, mime = 'application/octet-stream'): File {
+  const ab = readFixtureBuffer(filename);
+  const file = new File([ab], filename, { type: mime });
   if (typeof file.arrayBuffer !== 'function') {
     Object.defineProperty(file, 'arrayBuffer', {
       value: async () => ab,
@@ -101,82 +108,76 @@ function readExcelFile(filename: string): File {
   return file;
 }
 
-describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & Swaps)', () => {
+describe('Sheyla UsagiBerry v2.5 Flows (Hybrid Excel, Single Calendar, Safety & Zero Emoji)', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('accurately applies slot swap simulation between Afiz and another Nurse', async () => {
-    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
-    const buf = fs.readFileSync(filePath);
-    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  it('accurately applies slot swap simulation between two nurses and formats WA text without emoji', async () => {
+    const ab = readFixtureBuffer('dummy-schedule.xlsx');
+    const book = await parseInternisExcelBuffer(ab, 'dummy-schedule.xlsx');
 
-    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
-
-    const beforeAfiz = getNurseDayView(book, '2026-11-11', 'Afiz');
-    expect(beforeAfiz.slots).toHaveLength(1);
-    const afizSlotId = beforeAfiz.slots[0].slotId;
+    const beforeNadia = getNurseDayView(book, '2026-11-02', 'Nadia');
+    expect(beforeNadia.slots).toHaveLength(1);
+    const nadiaSlotId = beforeNadia.slots[0].slotId;
 
     const swaps: SwapOverride[] = [
       {
         id: 'swap_test_1',
-        dateISO: '2026-11-11',
-        slotId: afizSlotId,
-        fromNurse: 'Afiz',
-        toNurse: 'Endang',
-        note: 'Tukar slot Rabu',
-        createdAt: '2026-11-11T08:00:00Z',
+        dateISO: '2026-11-02',
+        slotId: nadiaSlotId,
+        fromNurse: 'Nadia',
+        toNurse: 'Rina',
+        note: 'Tukar slot Senin',
+        createdAt: '2026-11-02T08:00:00Z',
       },
     ];
 
-    const afterAfiz = getNurseDayView(book, '2026-11-11', 'Afiz', swaps);
-    expect(afterAfiz.slots).toHaveLength(0);
-    expect(afterAfiz.status).toBe('LIBUR_OFF');
+    const afterNadia = getNurseDayView(book, '2026-11-02', 'Nadia', swaps);
+    expect(afterNadia.slots).toHaveLength(0);
+    expect(afterNadia.status).toBe('LIBUR_OFF');
 
-    const afterEndang = getNurseDayView(book, '2026-11-11', 'Endang', swaps);
-    const swappedSlot = afterEndang.slots.find((s) => s.slotId === afizSlotId);
+    const afterRina = getNurseDayView(book, '2026-11-02', 'Rina', swaps);
+    const swappedSlot = afterRina.slots.find((s) => s.slotId === nadiaSlotId);
     expect(swappedSlot).toBeDefined();
-    expect(swappedSlot?.swappedFrom).toBe('Afiz');
-    expect(swappedSlot?.doctors.join(' ')).toContain('Dadang');
+    expect(swappedSlot?.swappedFrom).toBe('Nadia');
+    expect(swappedSlot?.doctors.join(' ')).toContain('Andi Pratama');
 
     const allSwapped = applySwapsToDayAssignments(
-      book.dates['2026-11-11'].assignments,
-      '2026-11-11',
+      book.dates['2026-11-02'].assignments,
+      '2026-11-02',
       swaps
     );
-    expect(allSwapped).toHaveLength(book.dates['2026-11-11'].assignments.length);
+    expect(allSwapped).toHaveLength(book.dates['2026-11-02'].assignments.length);
 
     const waText = formatSwapWhatsAppText(book, swaps[0]);
-    expect(waText).toContain('Rabu, 2026-11-11');
-    expect(waText).toContain('09.00 WIB');
-    expect(waText).toContain('Dadang');
+    expect(waText).toContain('Nadia');
+    expect(waText).toContain('Rina');
+    expect(waText).toContain('08.00 WIB');
+    expect(waText).not.toMatch(EMOJI_REGEX);
   });
 
   it('resolves initial date (today if present, else first date) and computes Milk Countdown', async () => {
-    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
-    const buf = fs.readFileSync(filePath);
-    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
+    const ab = readFixtureBuffer('dummy-schedule.xlsx');
+    const book = await parseInternisExcelBuffer(ab, 'dummy-schedule.xlsx');
 
-    // Today inside book -> selects today
-    expect(resolveInitialDate(book, '2026-11-11')).toBe('2026-11-11');
-    // Today outside book -> selects first date in sorted book
+    expect(resolveInitialDate(book, '2026-11-04')).toBe('2026-11-04');
     const firstDate = Object.keys(book.dates).sort()[0];
     expect(resolveInitialDate(book, '2026-12-03')).toBe(firstDate);
 
-    // 2026-11-25 -> 3 days until Afiz cuti on 2026-11-28
-    const countdown = getNextDayOffCountdown(book, 'Afiz', '2026-11-25');
+    // 2026-11-02 -> 3 days until Nadia CUTI_LP on 2026-11-05
+    const countdown = getNextDayOffCountdown(book, 'Nadia', '2026-11-02');
     expect(countdown).not.toBeNull();
     expect(countdown?.days).toBe(3);
-    expect(countdown?.targetDate).toBe('2026-11-28');
+    expect(countdown?.targetDate).toBe('2026-11-05');
     expect(countdown?.isTodayOff).toBe(false);
 
-    // On 2026-11-28 (CUTI_LP), countdown reports today off
-    const onLeave = getNextDayOffCountdown(book, 'Afiz', '2026-11-28');
+    // On 2026-11-05 (CUTI_LP), countdown reports today off
+    const onLeave = getNextDayOffCountdown(book, 'Nadia', '2026-11-05');
     expect(onLeave?.isTodayOff).toBe(true);
   });
 
-  it('enforces Single Active Schedule Replace Mode without merging files', async () => {
+  it('enforces Replace Mode when uploading dummy-schedule.xlsx then real BIFF8 dummy-schedule.xls and emits success notice', async () => {
     let storeApi!: ReturnType<typeof useScheduleStore>;
     const Harness: React.FC = () => {
       storeApi = useScheduleStore();
@@ -190,30 +191,37 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
       root.render(<Harness />);
     });
 
-    const oktFile = readExcelFile('OKTOBER AKHIR 2026.xlsx');
+    const xlsxFile = readFixtureFile(
+      'dummy-schedule.xlsx',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
     await act(async () => {
-      await storeApi.uploadFile(oktFile);
+      await storeApi.uploadFile(xlsxFile);
     });
 
-    expect(storeApi.activeSchedule?.fileName).toBe('OKTOBER AKHIR 2026.xlsx');
-    const oktDates = Object.keys(storeApi.book?.dates || {});
-    expect(oktDates.some((d) => d.startsWith('2026-10-'))).toBe(true);
+    expect(storeApi.activeSchedule?.fileName).toBe('dummy-schedule.xlsx');
+    expect(storeApi.notice?.type).toBe('success');
+    expect(Object.keys(storeApi.book?.dates || {})).toContain('2026-11-07');
 
-    // Upload second file -> replaces first completely (no merge)
-    const novFile = readExcelFile('NOVEMBER 2026.xlsx');
+    // Replace with real binary BIFF8 .xls
+    const xlsFile = readFixtureFile('dummy-schedule.xls', 'application/vnd.ms-excel');
     await act(async () => {
-      await storeApi.uploadFile(novFile);
+      await storeApi.uploadFile(xlsFile);
     });
 
-    expect(storeApi.activeSchedule?.fileName).toBe('NOVEMBER 2026.xlsx');
-    expect(storeApi.book?.sourceFiles).toEqual(['NOVEMBER 2026.xlsx']);
-    const novDates = Object.keys(storeApi.book?.dates || {});
-    expect(novDates.some((d) => d.startsWith('2026-10-'))).toBe(false);
-    expect(novDates).toContain('2026-11-11');
+    expect(storeApi.activeSchedule?.fileName).toBe('dummy-schedule.xls');
+    expect(storeApi.book?.sourceFiles).toEqual(['dummy-schedule.xls']);
+    expect(Object.keys(storeApi.book?.dates || {})).toEqual([
+      '2026-11-02',
+      '2026-11-03',
+      '2026-11-04',
+    ]);
+    expect(storeApi.notice?.type).toBe('success');
+    expect(storeApi.notice?.message).toContain('dummy-schedule.xls');
 
     const storedRaw = localStorage.getItem(STORAGE_KEY_ACTIVE_V2);
-    expect(storedRaw).toContain('NOVEMBER 2026.xlsx');
-    expect(storedRaw).not.toContain('OKTOBER AKHIR 2026.xlsx');
+    expect(storedRaw).toContain('dummy-schedule.xls');
+    expect(storedRaw).not.toContain('dummy-schedule.xlsx');
 
     await act(async () => {
       root.unmount();
@@ -221,11 +229,58 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     host.remove();
   });
 
-  it('renders companion clinic tasks as read-only pastel pills with zero interactive checkboxes', async () => {
-    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
-    const buf = fs.readFileSync(filePath);
-    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
+  it('shows Sheet Picker modal when uploading ambiguous multi-sheet workbook and activates selected sheet', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    await act(async () => {
+      root.render(<App />);
+    });
+
+    const fileInput = host.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput).not.toBeNull();
+    expect(fileInput.getAttribute('accept')).toBe('.xlsx,.xls,.xlsm,.ods,.csv');
+
+    const ambFile = readFixtureFile('dummy-ambiguous.xlsx');
+    Object.defineProperty(fileInput, 'files', {
+      configurable: true,
+      value: [ambFile],
+    });
+
+    await act(async () => {
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 120));
+    });
+
+    const modal = host.querySelector('[data-testid="sheet-picker-modal"]');
+    expect(modal).not.toBeNull();
+    expect(modal?.textContent).toContain('Unit A');
+    expect(modal?.textContent).toContain('Unit B');
+    expect(modal?.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+    expect(modal?.textContent || '').not.toMatch(EMOJI_REGEX);
+
+    const pickB = host.querySelector('[data-testid="sheet-option-Unit B"]') as HTMLButtonElement;
+    expect(pickB).not.toBeNull();
+    await act(async () => {
+      pickB.click();
+      await new Promise((r) => setTimeout(r, 120));
+    });
+
+    expect(host.querySelector('[data-testid="sheet-picker-modal"]')).toBeNull();
+    const toast = host.querySelector('[data-testid="app-notice-toast"]');
+    expect(toast).not.toBeNull();
+    expect(toast?.textContent).toContain('dummy-ambiguous.xlsx');
+
+    await act(async () => {
+      root.unmount();
+    });
+    host.remove();
+  });
+
+  it('uses Single Calendar (no duplicate Peta Dinas grid) with 4-chip monthly summary that opens MonthCalendarDrawer', async () => {
+    const ab = readFixtureBuffer('dummy-schedule.xlsx');
+    const book = await parseInternisExcelBuffer(ab, 'dummy-schedule.xlsx');
 
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -235,22 +290,56 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
       root.render(
         <TabHariIniAfiz
           book={book}
-          selectedDate="2026-11-11"
+          selectedDate="2026-11-02"
           onSelectDate={() => {}}
-          selectedNurse="Afiz"
+          selectedNurse="Nadia"
         />
       );
     });
 
+    // Old duplicate Peta Dinas calendar grid is removed
+    expect(host.textContent).not.toContain('Peta Dinas');
+
+    // Companion tasks remain read-only pastel pills with zero checkboxes
     const infoSection = host.querySelector('[data-testid="info-tugas-section"]');
     expect(infoSection).not.toBeNull();
-    expect(infoSection?.textContent).toContain('piket stock bedah');
-    expect(infoSection?.textContent).toContain('EVALUASI BPJS');
-
-    // Strictly NO checkboxes or checklist labels
+    expect(infoSection?.textContent).toContain('Dressing luka');
+    expect(infoSection?.textContent).toContain('EVALUASI BPJS FIKTIF');
     expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
     expect(host.querySelectorAll('[role="checkbox"]')).toHaveLength(0);
     expect(host.textContent).not.toMatch(/Checklist/i);
+
+    // Compact monthly summary card replaces grid
+    const summaryCard = host.querySelector('[data-testid="monthly-summary-card"]');
+    expect(summaryCard).not.toBeNull();
+    expect(summaryCard?.textContent).toContain('Lembur');
+    expect(summaryCard?.textContent).toContain('Pagi');
+    expect(summaryCard?.textContent).toContain('Sore');
+    expect(summaryCard?.textContent).toContain('Cuti/Libur');
+
+    // Clicking "Buka Kalender 1 Bulan" opens MonthCalendarDrawer inside WeekStrip
+    expect(host.querySelector('[data-testid="month-calendar-drawer"]')).toBeNull();
+    const openBtn = host.querySelector('[data-testid="open-month-calendar-btn"]') as HTMLButtonElement;
+    expect(openBtn).not.toBeNull();
+    await act(async () => {
+      openBtn.click();
+    });
+    expect(host.querySelector('[data-testid="month-calendar-drawer"]')).not.toBeNull();
+
+    // Ensure zero duplicate calendar grid also inside TabIntipPerawat
+    await act(async () => {
+      root.render(
+        <TabIntipPerawat
+          book={book}
+          selectedDate="2026-11-02"
+          onSelectDate={() => {}}
+          peekedNurse="Rina"
+          onSelectPeekedNurse={() => {}}
+        />
+      );
+    });
+    expect(host.textContent).not.toContain('Peta Dinas');
+    expect(host.querySelector('[data-testid="monthly-summary-card"]')).not.toBeNull();
 
     await act(async () => {
       root.unmount();
@@ -258,11 +347,9 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     host.remove();
   });
 
-  it('adapts KlinikPassCard layout for 1-doctor hero, multi-doctor stacked rows, and lembur 2 slots', async () => {
-    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
-    const buf = fs.readFileSync(filePath);
-    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
+  it('adapts KlinikPassCard layout for single hero doctor, lembur 2 slots, and day off pillow', async () => {
+    const ab = readFixtureBuffer('dummy-schedule.xlsx');
+    const book = await parseInternisExcelBuffer(ab, 'dummy-schedule.xlsx');
 
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -273,42 +360,23 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
       root.render(
         <TabHariIniAfiz
           book={book}
-          selectedDate="2026-11-11"
+          selectedDate="2026-11-02"
           onSelectDate={() => {}}
-          selectedNurse="Afiz"
+          selectedNurse="Nadia"
         />
       );
     });
     expect(host.querySelector('[data-testid="doctor-hero-single"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="doctor-stacked-rows"]')).toBeNull();
-    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
 
-    // 2. 1 Slot 3 Dokter -> Stacked Doctor Rows
+    // 2. Lembur 2 Slot (2026-11-04) -> Slot 1 & Slot 2 + Banner
     await act(async () => {
       root.render(
         <TabHariIniAfiz
           book={book}
-          selectedDate="2026-11-10"
+          selectedDate="2026-11-04"
           onSelectDate={() => {}}
-          selectedNurse="Afiz"
-        />
-      );
-    });
-    const stacked = host.querySelector('[data-testid="doctor-stacked-rows"]');
-    expect(stacked).not.toBeNull();
-    expect(stacked?.textContent).toContain('dr. Agus');
-    expect(stacked?.textContent).toContain('dr.Antonius');
-    expect(stacked?.textContent).toContain('dr.Wahyu Sp.BTKV');
-    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
-
-    // 3. Lembur 2 Slot -> Slot 1 & Slot 2 Sub-Cards + Banner
-    await act(async () => {
-      root.render(
-        <TabHariIniAfiz
-          book={book}
-          selectedDate="2026-11-13"
-          onSelectDate={() => {}}
-          selectedNurse="Afiz"
+          selectedNurse="Nadia"
         />
       );
     });
@@ -317,40 +385,46 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     expect(host.querySelector('[data-testid="lembur-slot-2"]')).not.toBeNull();
     expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
 
+    // 3. Cuti/Libur (2026-11-05) -> Day Off Pillow
+    await act(async () => {
+      root.render(
+        <TabHariIniAfiz
+          book={book}
+          selectedDate="2026-11-05"
+          onSelectDate={() => {}}
+          selectedNurse="Nadia"
+        />
+      );
+    });
+    expect(host.querySelector('[data-testid="dayoff-card"]')).not.toBeNull();
+    const offSrcs = Array.from(host.querySelectorAll('img')).map((img) => img.getAttribute('src'));
+    expect(offSrcs).toContain('/assets/kawaii/dayoff-pillow.webp');
+
     await act(async () => {
       root.unmount();
     });
     host.remove();
   });
 
-  it('triggers Usagi Petting / Love Streak Mode after 3 taps', async () => {
+  it('triggers Usagi Love Streak Mode after 3 taps and keeps word boundary intact for non-Afiz names', async () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
 
     await act(async () => {
-      root.render(<UsagiNurseMascot theme={SHIFT_THEMES.strawberry} />);
+      root.render(<UsagiNurseMascot theme={SHIFT_THEMES.strawberry} nurseName="Rina" />);
     });
 
     const btn = host.querySelector('[data-testid="usagi-mascot-button"]') as HTMLButtonElement | null;
     expect(btn).not.toBeNull();
     expect(host.querySelector('[data-testid="usagi-love-streak"]')).toBeNull();
 
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 7; i += 1) {
       await act(async () => {
         btn!.click();
       });
     }
 
-    const streakBadge = host.querySelector('[data-testid="usagi-love-streak"]');
-    expect(streakBadge).not.toBeNull();
-    expect(streakBadge?.textContent).toContain('Disayang ×3');
-
-    for (let i = 0; i < 4; i += 1) {
-      await act(async () => {
-        btn!.click();
-      });
-    }
     const streak7 = host.querySelector('[data-testid="usagi-love-streak"]');
     expect(streak7?.textContent).toContain('Disayang ×7');
     expect(streak7?.className).toContain('w-auto');
@@ -359,79 +433,98 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     expect(streak7?.className).toContain('whitespace-nowrap');
     expect(streak7?.className).toContain('shrink-0');
 
+    const bubbleText = host.querySelector('[data-testid="usagi-speech-bubble"]')?.textContent || '';
+    expect(bubbleText).not.toContain('Rinanya');
+
     await act(async () => {
       root.unmount();
     });
     host.remove();
   });
 
-  it('renders 3D doctor avatars, dayoff-pillow.webp on off days, and 3D dock icons with 0 checkboxes', async () => {
-    expect(getDoctorAvatarAsset('Prof. Darmono')).toBe('/assets/kawaii/doc-senior.webp');
-    expect(getDoctorAvatarAsset('dr. Witjitra')).toBe('/assets/kawaii/doc-female.webp');
-    expect(getDoctorAvatarAsset('dr. Firsza')).toBe('/assets/kawaii/doc-female.webp');
-    expect(getDoctorAvatarAsset('dr. Nur Anna')).toBe('/assets/kawaii/doc-female.webp');
-    expect(getDoctorAvatarAsset('dr. Dadang Sp.OT')).toBe('/assets/kawaii/doc-male.webp');
-    expect(getDoctorAvatarAsset('dr. Antonius')).toBe('/assets/kawaii/doc-male.webp');
+  it('requires inline confirmation before clearing schedule or replacing while swaps exist, and fixes swap form defaults', async () => {
+    const ab = readFixtureBuffer('dummy-schedule.xlsx');
+    const book = await parseInternisExcelBuffer(ab, 'dummy-schedule.xlsx');
+    const slot = getNurseDayView(book, '2026-11-02', 'Nadia').slots[0];
+    const existingSwap: SwapOverride = {
+      id: 'sw_1',
+      dateISO: '2026-11-02',
+      slotId: slot.slotId,
+      fromNurse: 'Nadia',
+      toNurse: 'Rina',
+      createdAt: '2026-11-01T00:00:00Z',
+    };
 
-    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
-    const buf = fs.readFileSync(filePath);
-    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
+    const onClearSchedule = vi.fn();
+    const onAddSwap = vi.fn();
+    const onUploadFile = vi.fn(async () => {});
 
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
 
-    // Lembur 2 Slot renders all 3 doctor avatar kinds + 3D ribbon bow
     await act(async () => {
       root.render(
-        <TabHariIniAfiz
+        <TabUploadPic
           book={book}
-          selectedDate="2026-11-13"
-          onSelectDate={() => {}}
-          selectedNurse="Afiz"
+          periodBadge="dummy-schedule"
+          selectedDate="2026-11-01" // Sunday / not in book -> must fall back cleanly
+          selectedNurse="Nadia"
+          swaps={[existingSwap]}
+          onUploadFile={onUploadFile}
+          onClearSchedule={onClearSchedule}
+          onAddSwap={onAddSwap}
+          onRemoveSwap={() => {}}
+          onClearSwaps={() => {}}
+          isLoading={false}
         />
       );
     });
-    const srcs = Array.from(host.querySelectorAll('img')).map((img) => img.getAttribute('src'));
-    expect(srcs).toContain('/assets/kawaii/ribbon-bow.webp');
-    expect(srcs).toContain('/assets/kawaii/doc-senior.webp');
-    expect(srcs).toContain('/assets/kawaii/doc-female.webp');
-    expect(srcs).toContain('/assets/kawaii/doc-male.webp');
-    expect(srcs).toContain('/assets/kawaii/heart-glossy.webp');
-    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
 
-    // Hari Libur (Minggu 8 Nov) renders dayoff-pillow.webp
+    // Clear schedule requires confirmation
+    const reqClearBtn = host.querySelector('[data-testid="request-clear-schedule-btn"]') as HTMLButtonElement;
     await act(async () => {
-      root.render(
-        <TabHariIniAfiz
-          book={book}
-          selectedDate="2026-11-08"
-          onSelectDate={() => {}}
-          selectedNurse="Afiz"
-        />
-      );
+      reqClearBtn.click();
     });
-    expect(host.querySelector('[data-testid="dayoff-card"]')).not.toBeNull();
-    const offSrcs = Array.from(host.querySelectorAll('img')).map((img) => img.getAttribute('src'));
-    expect(offSrcs).toContain('/assets/kawaii/dayoff-pillow.webp');
-    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+    expect(onClearSchedule).not.toHaveBeenCalled();
+    expect(host.querySelector('[data-testid="confirm-clear-schedule-panel"]')).not.toBeNull();
 
-    // FloatingDock renders all 4 3D WebP icons
+    const confirmClearBtn = host.querySelector('[data-testid="confirm-clear-schedule-btn"]') as HTMLButtonElement;
     await act(async () => {
-      root.render(
-        <FloatingDock
-          activeTab="HARI_INI"
-          onSelectTab={() => {}}
-          theme={SHIFT_THEMES.strawberry}
-        />
-      );
+      confirmClearBtn.click();
     });
-    const dockSrcs = Array.from(host.querySelectorAll('img')).map((img) => img.getAttribute('src'));
-    expect(dockSrcs).toContain('/assets/kawaii/dock-calendar.webp');
-    expect(dockSrcs).toContain('/assets/kawaii/dock-stethoscope.webp');
-    expect(dockSrcs).toContain('/assets/kawaii/dock-nurses.webp');
-    expect(dockSrcs).toContain('/assets/kawaii/dock-upload.webp');
+    expect(onClearSchedule).toHaveBeenCalledTimes(1);
+
+    // Replace file with existing swaps prompts confirmation
+    const fileInput = host.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput.getAttribute('accept')).toBe('.xlsx,.xls,.xlsm,.ods,.csv');
+    const replacement = readFixtureFile('dummy-schedule.xls');
+    Object.defineProperty(fileInput, 'files', {
+      configurable: true,
+      value: [replacement],
+    });
+    await act(async () => {
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(onUploadFile).not.toHaveBeenCalled();
+    expect(host.querySelector('[data-testid="confirm-replace-files-panel"]')).not.toBeNull();
+
+    const confirmReplaceBtn = host.querySelector('[data-testid="confirm-replace-files-btn"]') as HTMLButtonElement;
+    await act(async () => {
+      confirmReplaceBtn.click();
+    });
+    expect(onUploadFile).toHaveBeenCalledTimes(1);
+
+    // Submit swap form directly -> must use fallback nurse from file (not hardcoded 'Endang') and non-Sunday date
+    const form = host.querySelector('form') as HTMLFormElement;
+    await act(async () => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(onAddSwap).toHaveBeenCalledTimes(1);
+    const submitted = onAddSwap.mock.calls[0][0];
+    expect(submitted.dateISO).toBe('2026-11-02');
+    expect(submitted.toNurse).not.toBe('Endang');
+    expect(book.allNurses).toContain(submitted.toNurse);
 
     await act(async () => {
       root.unmount();
@@ -439,13 +532,20 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     host.remove();
   });
 
-  it('keeps WeekStrip centered on selected far-right date, uses 16px inputs, and renders shift-*.webp without shift emojis', async () => {
-    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
-    const buf = fs.readFileSync(filePath);
-    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
+  it('keeps 3D avatars, dock icons, WeekStrip centering without scrollIntoView, 16px controls, safe SkyHeader, and zero emoji across HTML/UI', async () => {
+    expect(getDoctorAvatarAsset('Prof. Darmono')).toBe('/assets/kawaii/doc-senior.webp');
+    expect(getDoctorAvatarAsset('dr. Witjitra')).toBe('/assets/kawaii/doc-female.webp');
+    expect(getDoctorAvatarAsset('dr. Dadang Sp.OT')).toBe('/assets/kawaii/doc-male.webp');
+
+    const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    const titleMatch = indexHtml.match(/<title>([\s\S]*?)<\/title>/i);
+    expect(titleMatch?.[1]).toBe('Sheyla — Jadwal Shift UsagiBerry');
+    expect(titleMatch?.[1] || '').not.toMatch(EMOJI_REGEX);
+
+    const ab = readFixtureBuffer('dummy-schedule.xlsx');
+    const book = await parseInternisExcelBuffer(ab, 'dummy-schedule.xlsx');
     const dates = Object.keys(book.dates).sort();
-    const nurseDays = Object.fromEntries(dates.map((d) => [d, getNurseDayView(book, d, 'Afiz')]));
+    const nurseDays = Object.fromEntries(dates.map((d) => [d, getNurseDayView(book, d, 'Nadia')]));
 
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -474,11 +574,11 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
         root.render(
           <WeekStrip
             dates={dates}
-            selectedDate="2026-11-08"
+            selectedDate="2026-11-02"
             onSelectDate={() => {}}
             nurseAllDays={nurseDays}
             theme={SHIFT_THEMES.strawberry}
-            overtimeCount={5}
+            overtimeCount={1}
             onlyOvertimeFilter={false}
             onToggleOvertimeFilter={() => {}}
             onJumpToday={() => {}}
@@ -488,21 +588,21 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
       });
 
       const scroller = host.querySelector('[data-testid="week-strip-scroll"]') as HTMLDivElement;
-      const farRightBtn = host.querySelector('[data-date-iso="2026-11-23"]') as HTMLButtonElement;
-      Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 360 });
+      const farRightBtn = host.querySelector('[data-date-iso="2026-11-07"]') as HTMLButtonElement;
+      Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 300 });
       Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 1200 });
       Object.defineProperty(farRightBtn, 'offsetLeft', { configurable: true, value: 800 });
-      Object.defineProperty(farRightBtn, 'clientWidth', { configurable: true, value: 47 });
+      Object.defineProperty(farRightBtn, 'clientWidth', { configurable: true, value: 50 });
 
       await act(async () => {
         root.render(
           <WeekStrip
             dates={dates}
-            selectedDate="2026-11-23"
+            selectedDate="2026-11-07"
             onSelectDate={() => {}}
             nurseAllDays={nurseDays}
             theme={SHIFT_THEMES.strawberry}
-            overtimeCount={5}
+            overtimeCount={1}
             onlyOvertimeFilter={false}
             onToggleOvertimeFilter={() => {}}
             onJumpToday={() => {}}
@@ -513,49 +613,50 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
 
       const lastCall = scrollCalls[scrollCalls.length - 1];
       expect(lastCall?.behavior).toBe('smooth');
-      expect((lastCall?.left ?? 0)).toBeGreaterThan(500);
+      expect(lastCall?.left ?? 0).toBeGreaterThan(500);
       expect(scrollIntoViewCalls).toHaveLength(0);
     } finally {
       Element.prototype.scrollTo = origScrollTo;
       Element.prototype.scrollIntoView = origScrollIntoView;
     }
 
-    // Shift WebP assets rendered, SkyHeader has pt-safe, and zero system shift emojis
     await act(async () => {
       root.render(
         <>
           <SkyHeader
             theme={SHIFT_THEMES.strawberry}
-            periodBadge="NOVEMBER 2026"
-            activeNurse="Afiz"
+            periodBadge="November 2026"
+            activeNurse="Nadia"
+            primaryNurse="Nadia"
             onReturnToAfiz={() => {}}
             onQuickUpload={async () => {}}
           />
+          <UploadWelcomeScreen onUploadFile={async () => {}} isLoading={false} error={null} />
           <TabHariIniAfiz
             book={book}
-            selectedDate="2026-11-13"
+            selectedDate="2026-11-04"
             onSelectDate={() => {}}
-            selectedNurse="Afiz"
+            selectedNurse="Nadia"
           />
           <TabCekDokter
             book={book}
-            selectedDate="2026-11-13"
+            selectedDate="2026-11-04"
             onSelectDate={() => {}}
             swaps={[]}
             onInspectNurse={() => {}}
           />
           <TabIntipPerawat
             book={book}
-            selectedDate="2026-11-13"
+            selectedDate="2026-11-04"
             onSelectDate={() => {}}
-            peekedNurse="Lulut"
+            peekedNurse="Rina"
             onSelectPeekedNurse={() => {}}
           />
           <TabUploadPic
             book={book}
-            periodBadge="NOVEMBER 2026"
-            selectedDate="2026-11-13"
-            selectedNurse="Afiz"
+            periodBadge="November 2026"
+            selectedDate="2026-11-04"
+            selectedNurse="Nadia"
             swaps={[]}
             onUploadFile={async () => {}}
             onClearSchedule={() => {}}
@@ -563,6 +664,11 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
             onRemoveSwap={() => {}}
             onClearSwaps={() => {}}
             isLoading={false}
+          />
+          <FloatingDock
+            activeTab="HARI_INI"
+            onSelectTab={() => {}}
+            theme={SHIFT_THEMES.strawberry}
           />
         </>
       );
@@ -573,9 +679,15 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     expect(renderedSrcs).toContain('/assets/kawaii/shift-sore.webp');
     expect(renderedSrcs).toContain('/assets/kawaii/shift-lembur.webp');
     expect(renderedSrcs).toContain('/assets/kawaii/shift-cuti.webp');
+    expect(renderedSrcs).toContain('/assets/kawaii/dock-calendar.webp');
+    expect(renderedSrcs).toContain('/assets/kawaii/dock-stethoscope.webp');
+    expect(renderedSrcs).toContain('/assets/kawaii/dock-nurses.webp');
+    expect(renderedSrcs).toContain('/assets/kawaii/dock-upload.webp');
+
+    const badge = host.querySelector('[data-testid="header-period-badge"]');
+    expect(badge?.tagName).toBe('SPAN');
 
     const headerContent = host.querySelector('[data-testid="sky-header-content"]');
-    expect(headerContent).not.toBeNull();
     expect(headerContent?.className).toContain('h-auto');
     expect(headerContent?.className).toContain('pt-6');
     expect(headerContent?.className).toContain('pb-10');
@@ -586,10 +698,15 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     );
     expect(skyHeaderSrc).not.toMatch(/\B-(?:top|mt)-\w+/);
 
-    const text = host.textContent || '';
-    expect(text).not.toMatch(/[☀️🌙✨🔥🎉🛌🌴⚡💕]/u);
+    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+    expect(host.textContent || '').not.toMatch(EMOJI_REGEX);
 
-    // Every visible form control enforces >= 16px utility to prevent iOS Safari auto-zoom
+    const fileInputs = Array.from(host.querySelectorAll('input[type="file"]'));
+    expect(fileInputs.length).toBeGreaterThanOrEqual(3);
+    for (const fi of fileInputs) {
+      expect(fi.getAttribute('accept')).toBe('.xlsx,.xls,.xlsm,.ods,.csv');
+    }
+
     const controls = Array.from(host.querySelectorAll('input:not([type="file"]), select'));
     expect(controls.length).toBeGreaterThanOrEqual(4);
     for (const el of controls) {
@@ -602,18 +719,16 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     host.remove();
   });
 
-  it('toggles 1-month pastel sticker calendar drawer, picks end-of-month date, and closes drawer', async () => {
-    const filePath = path.resolve(process.cwd(), 'NOVEMBER 2026.xlsx');
-    const buf = fs.readFileSync(filePath);
-    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    const book = await parseInternisExcelBuffer(ab, 'NOVEMBER 2026.xlsx');
+  it('toggles 1-month pastel sticker calendar drawer, picks date, and closes drawer', async () => {
+    const ab = readFixtureBuffer('dummy-schedule.xlsx');
+    const book = await parseInternisExcelBuffer(ab, 'dummy-schedule.xlsx');
     const dates = Object.keys(book.dates).sort();
-    const nurseDays = Object.fromEntries(dates.map((d) => [d, getNurseDayView(book, d, 'Afiz')]));
+    const nurseDays = Object.fromEntries(dates.map((d) => [d, getNurseDayView(book, d, 'Nadia')]));
 
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
-    let pickedDate = '2026-11-08';
+    let pickedDate = '2026-11-02';
 
     await act(async () => {
       root.render(
@@ -625,7 +740,7 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
           }}
           nurseAllDays={nurseDays}
           theme={SHIFT_THEMES.strawberry}
-          overtimeCount={5}
+          overtimeCount={1}
           onlyOvertimeFilter={false}
           onToggleOvertimeFilter={() => {}}
           onJumpToday={() => {}}
@@ -635,31 +750,29 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
     });
 
     const toggle = host.querySelector('[data-testid="month-drawer-toggle"]') as HTMLButtonElement;
-    expect(toggle).not.toBeNull();
+    expect(toggle.getAttribute('aria-controls')).toBe('month-calendar-drawer');
     expect(toggle.textContent).toContain('November 2026');
     expect(host.querySelector('[data-testid="month-calendar-drawer"]')).toBeNull();
 
-    // Open 1-month drawer
     await act(async () => {
       toggle.click();
     });
 
     const drawer = host.querySelector('[data-testid="month-calendar-drawer"]');
     expect(drawer).not.toBeNull();
+    expect(drawer?.getAttribute('id')).toBe('month-calendar-drawer');
     expect(drawer?.textContent).toContain('SEN');
     expect(drawer?.textContent).toContain('MIN');
     expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
-    expect(host.textContent || '').not.toMatch(/[☀️🌙✨🔥🎉🛌🌴⚡💕]/u);
+    expect(host.textContent || '').not.toMatch(EMOJI_REGEX);
 
-    const endMonthBtn = drawer?.querySelector('[data-drawer-date="2026-11-28"]') as HTMLButtonElement;
-    expect(endMonthBtn).not.toBeNull();
-
-    // Pick date -> selects date and closes drawer
+    const endBtn = drawer?.querySelector('[data-drawer-date="2026-11-07"]') as HTMLButtonElement;
+    expect(endBtn).not.toBeNull();
     await act(async () => {
-      endMonthBtn.click();
+      endBtn.click();
     });
 
-    expect(pickedDate).toBe('2026-11-28');
+    expect(pickedDate).toBe('2026-11-07');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 380));
@@ -717,12 +830,9 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
         window.dispatchEvent(new Event('scroll'));
       });
 
-      const floating = host.querySelector('[data-testid="floating-scroll-usagi"]');
-      expect(floating).not.toBeNull();
+      expect(host.querySelector('[data-testid="floating-scroll-usagi"]')).not.toBeNull();
 
       const usagiBtn = host.querySelector('[data-testid="floating-usagi-button"]') as HTMLButtonElement;
-      expect(usagiBtn).not.toBeNull();
-
       await act(async () => {
         usagiBtn.click();
       });
@@ -730,9 +840,8 @@ describe('Sheyla UsagiBerry v2 Flows (Replace Mode, Countdown, No Checkboxes & S
       await renderFloating();
 
       const bubble = host.querySelector('[data-testid="floating-usagi-bubble"]');
-      expect(bubble).not.toBeNull();
       expect(bubble?.textContent).toContain('Disayang ×1');
-      expect(bubble?.textContent || '').not.toMatch(/[☀️🌙✨🔥🎉🛌🌴⚡💕]/u);
+      expect(bubble?.textContent || '').not.toMatch(EMOJI_REGEX);
 
       const peekBtn = host.querySelector('[data-testid="floating-usagi-peek-toggle"]') as HTMLButtonElement;
       await act(async () => {

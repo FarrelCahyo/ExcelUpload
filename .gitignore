@@ -4,5 +4,7 @@ dist
 .vercel
 *.local
 public/assets/kawaii/*.zip
+*.xlsx
+!src/utils/__tests__/fixtures/*.xlsx
 
 

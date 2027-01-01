@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Search, ChevronDown, ChevronUp, X, Star } from 'lucide-react';
 import { NurseDaySummary, ParsedScheduleBook, SwapOverride } from '../../types/schedule';
 import { getNurseDayView } from '../../utils/excelParser';
+import { STORAGE_KEY_RECENT_PEEK } from '../../hooks/useScheduleStore';
 import { getShiftTheme, SHIFT_THEMES, ShiftThemeToken } from '../../theme/shiftThemes';
 import { TabHariIniAfiz } from './TabHariIniAfiz';
 import { ShiftIcon, ShiftIconKind } from '../kawaii/ShiftIcon';
@@ -18,8 +19,6 @@ interface TabIntipPerawatProps {
 
 type NurseGroupFilter = 'ALL' | 'LEMBUR' | 'PAGI' | 'SORE' | 'OFF';
 
-const STORAGE_KEY_RECENT_PEEK = 'sheyla_recent_peek_nurses_v2';
-
 export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
   book,
   selectedDate,
@@ -35,9 +34,12 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
   const [recentNurses, setRecentNurses] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_RECENT_PEEK);
-      return saved ? (JSON.parse(saved) as string[]) : ['Lulut', 'Nabila', 'Firda', 'Endang', 'Dewi S'];
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string')
+        : [];
     } catch {
-      return ['Lulut', 'Nabila', 'Firda', 'Endang', 'Dewi S'];
+      return [];
     }
   });
 
@@ -45,6 +47,12 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
     () => book.allNurses.filter((n) => n.toLowerCase() !== 'afiz'),
     [book.allNurses]
   );
+
+  const effectiveRecentNurses = useMemo(() => {
+    const validLower = new Set(otherNurses.map((n) => n.toLowerCase()));
+    const validSaved = recentNurses.filter((r) => validLower.has(r.toLowerCase()));
+    return validSaved.length > 0 ? validSaved : otherNurses.slice(0, 5);
+  }, [otherNurses, recentNurses]);
 
   const summariesByNurse = useMemo(() => {
     const map: Record<string, NurseDaySummary> = {};
@@ -85,7 +93,7 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
   };
 
   const quickStripNurses = useMemo(() => {
-    const recentSet = new Set(recentNurses.map((r) => r.toLowerCase()));
+    const recentSet = new Set(effectiveRecentNurses.map((r) => r.toLowerCase()));
     return [...otherNurses].sort((a, b) => {
       if (a.toLowerCase() === peekedNurse.toLowerCase()) return -1;
       if (b.toLowerCase() === peekedNurse.toLowerCase()) return 1;
@@ -97,7 +105,7 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
       if (aSlots !== bSlots) return bSlots - aSlots;
       return a.localeCompare(b, 'id');
     });
-  }, [otherNurses, peekedNurse, recentNurses, summariesByNurse]);
+  }, [otherNurses, peekedNurse, effectiveRecentNurses, summariesByNurse]);
 
   const filteredDrawerNurses = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -172,7 +180,7 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
           {quickStripNurses.map((nurse) => {
             const isSelected = nurse.toLowerCase() === peekedNurse.toLowerCase();
-            const isRecent = recentNurses.some((r) => r.toLowerCase() === nurse.toLowerCase());
+            const isRecent = effectiveRecentNurses.some((r) => r.toLowerCase() === nurse.toLowerCase());
             const sum = summariesByNurse[nurse];
             const nTheme = sum ? getShiftTheme(sum.status) : SHIFT_THEMES.matcha;
 
@@ -243,7 +251,6 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Ketik nama perawat atau dokter..."
-                autoFocus
                 className="w-full rounded-full pl-8 pr-8 py-2 text-[16px] font-medium focus:outline-none"
                 style={{
                   backgroundColor: theme.canvasBg,
@@ -255,6 +262,7 @@ export const TabIntipPerawat: React.FC<TabIntipPerawatProps> = ({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
+                  aria-label="Bersihkan pencarian"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
                   style={{ color: theme.textMuted }}
                 >

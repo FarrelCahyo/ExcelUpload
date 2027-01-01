@@ -4,8 +4,8 @@ import { motion, useReducedMotion } from 'motion/react';
 import { NurseDaySummary } from '../../types/schedule';
 import { ShiftThemeToken } from '../../theme/shiftThemes';
 import { getShiftIconKind, ShiftIcon } from './ShiftIcon';
+import { formatMonthYearID } from '../../utils/dateFormat';
 import {
-  formatMonthYearID,
   getGummyTileAppearance,
   MonthCalendarDrawer,
 } from './MonthCalendarDrawer';
@@ -23,6 +23,9 @@ interface WeekStripProps {
   onToggleOvertimeFilter: () => void;
   onJumpToday: () => void;
   onJumpTomorrow: () => void;
+  isMonthOpen?: boolean;
+  onToggleMonth?: () => void;
+  onSetMonthOpen?: (open: boolean) => void;
 }
 
 export const WeekStrip: React.FC<WeekStripProps> = ({
@@ -38,12 +41,32 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
   onToggleOvertimeFilter,
   onJumpToday,
   onJumpTomorrow,
+  isMonthOpen: controlledMonthOpen,
+  onToggleMonth,
+  onSetMonthOpen,
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const isFirstMountRef = useRef(true);
   const shouldReduceMotion = useReducedMotion();
-  const [isMonthOpen, setIsMonthOpen] = useState(false);
+  const [internalMonthOpen, setInternalMonthOpen] = useState(false);
+  const isMonthOpen = controlledMonthOpen !== undefined ? controlledMonthOpen : internalMonthOpen;
+
+  const setMonthOpen = (next: boolean) => {
+    if (onSetMonthOpen) {
+      onSetMonthOpen(next);
+    } else if (controlledMonthOpen === undefined) {
+      setInternalMonthOpen(next);
+    }
+  };
+
+  const handleToggleMonth = () => {
+    if (onToggleMonth) {
+      onToggleMonth();
+    } else {
+      setMonthOpen(!isMonthOpen);
+    }
+  };
 
   const monthUniverseDates = useMemo(
     () => (allDates && allDates.length > 0 ? allDates : dates),
@@ -103,8 +126,9 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
         type="button"
         data-testid="month-drawer-toggle"
         aria-expanded={isMonthOpen}
+        aria-controls="month-calendar-drawer"
         whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
-        onClick={() => setIsMonthOpen((prev) => !prev)}
+        onClick={handleToggleMonth}
         className="w-full rounded-full px-3.5 py-2 flex items-center justify-between gap-2 cursor-pointer"
         style={{
           background: 'linear-gradient(180deg, #FFFFFF 0%, #FFF6FA 100%)',
@@ -129,14 +153,14 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
 
         <div className="flex items-center gap-1.5 shrink-0">
           <span
-            className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold whitespace-nowrap"
+            className="rounded-full px-2.5 py-0.5 text-[10px] font-display font-bold whitespace-nowrap tabular-nums"
             style={{
               backgroundColor: theme.pillSoftBg,
               color: theme.textMuted,
               border: `1px solid ${theme.pillSoftBorder}`,
             }}
           >
-            {offCount} Libur · {overtimeCount} Lembur
+            {offCount} Cuti/Libur · {overtimeCount} Lembur
           </span>
           <span
             className="w-6 h-6 rounded-full inline-flex items-center justify-center"
@@ -158,7 +182,7 @@ export const WeekStrip: React.FC<WeekStripProps> = ({
         nurseAllDays={nurseAllDays}
         theme={theme}
         onSelectDate={handleDrawerPick}
-        onClose={() => setIsMonthOpen(false)}
+        onClose={() => setMonthOpen(false)}
       />
 
       {/* Quick Actions Row */}

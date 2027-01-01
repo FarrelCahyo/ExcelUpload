@@ -63,6 +63,19 @@ export interface ActiveScheduleState {
   book: ParsedScheduleBook;
 }
 
+export interface PendingSheetSelection {
+  fileName: string;
+  fileSize: number;
+  sheets: string[];
+  buffer: ArrayBuffer;
+}
+
+export interface StoreNotice {
+  id: string;
+  type: 'success' | 'warning' | 'info' | 'error';
+  message: string;
+}
+
 export interface DayOffCountdown {
   days: number;
   targetDate: string;

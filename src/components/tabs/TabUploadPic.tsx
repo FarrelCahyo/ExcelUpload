@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Upload,
   Download,
@@ -10,9 +10,17 @@ import {
   ArrowLeftRight,
   Copy,
   Check,
+  AlertCircle,
+  AlertTriangle,
+  X,
 } from 'lucide-react';
 import { ParsedScheduleBook, SwapOverride } from '../../types/schedule';
-import { formatSwapWhatsAppText, getNurseDayView } from '../../utils/excelParser';
+import {
+  escapeCsvCell,
+  formatSwapWhatsAppText,
+  getNurseDayView,
+} from '../../utils/excelParser';
+import { formatFullDateID, formatShortDateID } from '../../utils/dateFormat';
 import { SHIFT_THEMES, ShiftThemeToken } from '../../theme/shiftThemes';
 
 interface TabUploadPicProps {
@@ -28,6 +36,8 @@ interface TabUploadPicProps {
   onRemoveSwap: (swapId: string) => void;
   onClearSwaps: () => void;
   isLoading: boolean;
+  error?: string | null;
+  onDismissError?: () => void;
 }
 
 export const TabUploadPic: React.FC<TabUploadPicProps> = ({
@@ -43,18 +53,35 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
   onRemoveSwap,
   onClearSwaps,
   isLoading,
+  error,
+  onDismissError,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [swapDate, setSwapDate] = useState(selectedDate);
+  const [isDragging, setIsDragging] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [pendingReplaceFiles, setPendingReplaceFiles] = useState<File[] | null>(null);
   const [swapSlotId, setSwapSlotId] = useState('');
-  const [swapToNurse, setSwapToNurse] = useState('Endang');
+  const [swapToNurse, setSwapToNurse] = useState('');
   const [swapNote, setSwapNote] = useState('');
   const [copiedSwapId, setCopiedSwapId] = useState<string | null>(null);
+  const [copyErrorSwapId, setCopyErrorSwapId] = useState<string | null>(null);
 
   const sortedDates = useMemo(
     () => Object.keys(book.dates).sort().filter((d) => !book.dates[d].isSunday),
     [book.dates]
   );
+
+  const [swapDate, setSwapDate] = useState(() =>
+    sortedDates.includes(selectedDate) ? selectedDate : sortedDates[0] || ''
+  );
+
+  useEffect(() => {
+    if (sortedDates.includes(selectedDate)) {
+      setSwapDate(selectedDate);
+    } else if (!sortedDates.includes(swapDate)) {
+      setSwapDate(sortedDates[0] || '');
+    }
+  }, [book, selectedDate, sortedDates, swapDate]);
 
   const daySlots = useMemo(() => {
     const day = book.dates[swapDate];
@@ -64,9 +91,11 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
 
   const activeSlotId = useMemo(() => {
     if (daySlots.some((s) => s.slotId === swapSlotId)) return swapSlotId;
-    const afizSlot = daySlots.find((s) => s.nurseName.toLowerCase() === 'afiz');
-    return afizSlot?.slotId || daySlots[0]?.slotId || '';
-  }, [daySlots, swapSlotId]);
+    const primarySlot = daySlots.find(
+      (s) => s.nurseName.toLowerCase() === selectedNurse.toLowerCase()
+    );
+    return primarySlot?.slotId || daySlots[0]?.slotId || '';
+  }, [daySlots, swapSlotId, selectedNurse]);
 
   const activeSlot = daySlots.find((s) => s.slotId === activeSlotId);
 
@@ -77,6 +106,36 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
       ),
     [book.allNurses, activeSlot]
   );
+
+  const activeToNurse = otherNurses.includes(swapToNurse)
+    ? swapToNurse
+    : otherNurses[0] || '';
+
+  const requestUpload = async (fileList: FileList | File[]) => {
+    if (isLoading) return;
+    const arr = Array.from(fileList);
+    if (arr.length === 0) return;
+    if (swaps.length > 0) {
+      setPendingReplaceFiles(arr);
+      return;
+    }
+    await onUploadFile(arr);
+  };
+
+  const openPicker = () => {
+    if (!isLoading) {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (isLoading) return;
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      await requestUpload(e.dataTransfer.files);
+    }
+  };
 
   const handleExportCSV = () => {
     const allDates = Object.keys(book.dates).sort();
@@ -116,10 +175,7 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
     }
 
     const csvContent =
-      '\uFEFF' +
-      rows
-        .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
+      '\uFEFF' + rows.map((r) => r.map((cell) => escapeCsvCell(String(cell))).join(',')).join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -132,12 +188,12 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
 
   const handleCreateSwap = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeSlot || !swapToNurse) return;
+    if (!activeSlot || !activeToNurse) return;
     onAddSwap({
       dateISO: swapDate,
       slotId: activeSlot.slotId,
       fromNurse: activeSlot.nurseName,
-      toNurse: swapToNurse,
+      toNurse: activeToNurse,
       note: swapNote.trim() || undefined,
     });
     setSwapNote('');
@@ -170,7 +226,7 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
                 Jadwal Aktif (1 File)
               </h2>
               <p className="text-[11px]" style={{ color: theme.textMuted }}>
-                Unggah file .xlsx baru akan menggantikan jadwal lama secara bersih
+                Mendukung .xlsx, .xls, .xlsm, .ods, .csv (ganti jadwal lama secara bersih)
               </p>
             </div>
           </div>
@@ -179,15 +235,20 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             <button
               type="button"
               onClick={handleExportCSV}
+              title={`Unduh rekap CSV jadwal ${selectedNurse}`}
               className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#4A2511] border border-[#FDE68A] font-display font-bold text-[11px] px-2.5 py-1 transition cursor-pointer"
             >
               <Download className="w-3 h-3" />
-              <span>CSV</span>
+              <span>CSV {selectedNurse}</span>
             </button>
 
             <button
               type="button"
-              onClick={onClearSchedule}
+              data-testid="request-clear-schedule-btn"
+              onClick={() => {
+                setPendingReplaceFiles(null);
+                setConfirmingClear(true);
+              }}
               className="inline-flex items-center gap-1 rounded-full bg-[#FFE4E6] hover:bg-[#FECDD3] text-[#9F1239] font-display font-bold text-[11px] px-2.5 py-1 transition cursor-pointer"
             >
               <Trash2 className="w-3 h-3" />
@@ -198,21 +259,37 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
 
         {/* Single-File Replace Mode Dropzone */}
         <div
-          onClick={() => fileInputRef.current?.click()}
-          className="cursor-pointer rounded-[18px] border-2 border-dashed p-4 text-center transition-colors"
+          role="button"
+          tabIndex={isLoading ? -1 : 0}
+          aria-disabled={isLoading}
+          aria-label="Pilih atau seret file jadwal spreadsheet baru"
+          onClick={openPicker}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openPicker();
+            }
+          }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!isLoading) setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+          className="cursor-pointer rounded-[18px] border-2 border-dashed p-4 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D79] aria-disabled:opacity-70 aria-disabled:cursor-not-allowed"
           style={{
-            borderColor: theme.highlight,
-            backgroundColor: theme.canvasBg,
+            borderColor: isDragging ? theme.accent : theme.highlight,
+            backgroundColor: isDragging ? '#FFE4EE' : theme.canvasBg,
           }}
         >
           <input
             ref={fileInputRef}
             type="file"
-            accept=".xlsx,.xls"
+            accept=".xlsx,.xls,.xlsm,.ods,.csv"
             className="hidden"
             onChange={(e) => {
               if (e.target.files && e.target.files.length > 0) {
-                onUploadFile(e.target.files);
+                void requestUpload(e.target.files);
                 e.target.value = '';
               }
             }}
@@ -228,12 +305,113 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             className="font-display font-bold text-xs sm:text-sm"
             style={{ color: theme.textPrimary }}
           >
-            {isLoading ? 'Memproses Jadwal Baru...' : 'Tap untuk Ganti File Excel (.xlsx)'}
+            {isLoading ? 'Memproses Jadwal Baru...' : 'Tap atau Seret File Spreadsheet Baru'}
           </div>
           <p className="text-[10px] mt-0.5" style={{ color: theme.textMuted }}>
-            Mode Replace Aktif: otomatis lompat ke hari ini atau tanggal pertama file
+            Format: .xlsx, .xls, .xlsm, .ods, .csv (maks 10 MB) — mode ganti aktif
           </p>
         </div>
+
+        {/* Inline Error near Dropzone */}
+        {error && (
+          <div
+            role="alert"
+            data-testid="upload-inline-error"
+            className="mt-3 rounded-[16px] bg-[#FFE4E6] border border-[#FDA4AF] p-3 flex items-start justify-between gap-2 text-xs font-semibold text-[#9F1239]"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#E11D48]" />
+              <span className="break-words">{error}</span>
+            </div>
+            {onDismissError && (
+              <button
+                type="button"
+                onClick={onDismissError}
+                aria-label="Tutup pesan error"
+                className="p-0.5 hover:bg-[#FECDD3] rounded-full cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Inline Confirmation: Replace while swaps exist */}
+        {pendingReplaceFiles && (
+          <div
+            role="alertdialog"
+            aria-label="Konfirmasi ganti jadwal"
+            data-testid="confirm-replace-files-panel"
+            className="mt-3 rounded-[16px] bg-[#FFFBEB] border border-[#FDE68A] p-3 space-y-2 text-[#78350F]"
+          >
+            <div className="flex items-start gap-2 text-xs font-semibold">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#D97706]" />
+              <span>
+                Ada {swaps.length} simulasi tukar lokal yang akan ikut di-reset saat mengganti ke{' '}
+                <strong>{pendingReplaceFiles[0]?.name}</strong>. Lanjutkan?
+              </span>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingReplaceFiles(null)}
+                className="rounded-full px-3 py-1 bg-white border border-[#FDE68A] font-display font-bold text-[11px] cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-replace-files-btn"
+                disabled={isLoading}
+                onClick={async () => {
+                  const files = pendingReplaceFiles;
+                  setPendingReplaceFiles(null);
+                  await onUploadFile(files);
+                }}
+                className="rounded-full px-3 py-1 font-display font-bold text-[11px] text-white bg-[#D97706] cursor-pointer disabled:opacity-50"
+              >
+                Ya, Ganti File
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Inline Confirmation: Clear Active Schedule */}
+        {confirmingClear && (
+          <div
+            role="alertdialog"
+            aria-label="Konfirmasi hapus jadwal aktif"
+            data-testid="confirm-clear-schedule-panel"
+            className="mt-3 rounded-[16px] bg-[#FFE4E6] border border-[#FDA4AF] p-3 space-y-2 text-[#9F1239]"
+          >
+            <div className="flex items-start gap-2 text-xs font-semibold">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#E11D48]" />
+              <span>
+                Hapus jadwal aktif dan {swaps.length > 0 ? `${swaps.length} simulasi tukar lokal` : 'data tersimpan'} dari perangkat ini?
+              </span>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmingClear(false)}
+                className="rounded-full px-3 py-1 bg-white border border-[#FDA4AF] font-display font-bold text-[11px] cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-clear-schedule-btn"
+                onClick={() => {
+                  setConfirmingClear(false);
+                  onClearSchedule();
+                }}
+                className="rounded-full px-3 py-1 font-display font-bold text-[11px] text-white bg-[#E11D48] cursor-pointer"
+              >
+                Ya, Hapus
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Active File Pill */}
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -299,7 +477,7 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
           >
             {sortedDates.map((d) => (
               <option key={d} value={d}>
-                {book.dates[d].dayNameID}, {d}
+                {formatShortDateID(d, book.dates[d].dayNameID)}
               </option>
             ))}
           </select>
@@ -308,36 +486,46 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             aria-label="Slot yang Ditukar"
             value={activeSlotId}
             onChange={(e) => setSwapSlotId(e.target.value)}
-            className="rounded-[14px] px-3 py-2 text-[16px] font-semibold focus:outline-none"
+            disabled={daySlots.length === 0}
+            className="rounded-[14px] px-3 py-2 text-[16px] font-semibold focus:outline-none disabled:opacity-60"
             style={{
               backgroundColor: theme.canvasBg,
               color: theme.textPrimary,
               border: `1px solid ${theme.borderCard}`,
             }}
           >
-            {daySlots.map((s) => (
-              <option key={s.slotId} value={s.slotId}>
-                {s.nurseName} · {s.effectiveTime} ({s.doctors[0] || 'Operasional'})
-              </option>
-            ))}
+            {daySlots.length === 0 ? (
+              <option value="">Tidak ada slot aktif</option>
+            ) : (
+              daySlots.map((s) => (
+                <option key={s.slotId} value={s.slotId}>
+                  {s.nurseName} · {s.effectiveTime} ({s.doctors[0] || 'Operasional'})
+                </option>
+              ))
+            )}
           </select>
 
           <select
             aria-label="Pengganti Perawat"
-            value={otherNurses.includes(swapToNurse) ? swapToNurse : otherNurses[0] || ''}
+            value={activeToNurse}
             onChange={(e) => setSwapToNurse(e.target.value)}
-            className="rounded-[14px] px-3 py-2 text-[16px] font-semibold focus:outline-none"
+            disabled={otherNurses.length === 0}
+            className="rounded-[14px] px-3 py-2 text-[16px] font-semibold focus:outline-none disabled:opacity-60"
             style={{
               backgroundColor: theme.canvasBg,
               color: theme.textPrimary,
               border: `1px solid ${theme.borderCard}`,
             }}
           >
-            {otherNurses.map((n) => (
-              <option key={n} value={n}>
-                Digantikan: {n}
-              </option>
-            ))}
+            {otherNurses.length === 0 ? (
+              <option value="">Tidak ada perawat lain</option>
+            ) : (
+              otherNurses.map((n) => (
+                <option key={n} value={n}>
+                  Digantikan: {n}
+                </option>
+              ))
+            )}
           </select>
 
           <input
@@ -353,9 +541,15 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
             }}
           />
 
+          {daySlots.length === 0 && (
+            <p className="sm:col-span-2 text-[11px] font-medium" style={{ color: theme.textMuted }}>
+              Tidak ada slot dinas aktif pada tanggal ini. Pilih tanggal kerja lain.
+            </p>
+          )}
+
           <button
             type="submit"
-            disabled={!activeSlot}
+            disabled={!activeSlot || !activeToNurse}
             className="sm:col-span-2 rounded-[14px] py-2 px-4 font-display font-bold text-xs text-white cursor-pointer disabled:opacity-50"
             style={{
               background: theme.buttonGradient,
@@ -383,7 +577,7 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
                     {sw.fromNurse} → {sw.toNurse}
                   </span>{' '}
                   <span className="text-[11px]" style={{ color: theme.textMuted }}>
-                    ({sw.dateISO})
+                    ({formatFullDateID(sw.dateISO, book.dates[sw.dateISO]?.dayNameID)})
                   </span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
@@ -391,15 +585,41 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
                     type="button"
                     onClick={async () => {
                       const text = formatSwapWhatsAppText(book, sw);
-                      await navigator.clipboard?.writeText(text);
-                      setCopiedSwapId(sw.id);
-                      setTimeout(() => setCopiedSwapId(null), 1800);
+                      try {
+                        if (!navigator.clipboard?.writeText) {
+                          throw new Error('Clipboard unavailable');
+                        }
+                        await navigator.clipboard.writeText(text);
+                        setCopyErrorSwapId(null);
+                        setCopiedSwapId(sw.id);
+                        window.setTimeout(() => setCopiedSwapId(null), 1800);
+                      } catch {
+                        setCopiedSwapId(null);
+                        setCopyErrorSwapId(sw.id);
+                        window.setTimeout(() => setCopyErrorSwapId(null), 2200);
+                      }
                     }}
                     className="rounded-full px-2 py-1 text-[10px] font-bold bg-white cursor-pointer inline-flex items-center gap-1"
-                    style={{ color: theme.accent }}
+                    style={{
+                      color: copyErrorSwapId === sw.id ? '#9F1239' : theme.accent,
+                    }}
                   >
-                    {copiedSwapId === sw.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                    <span>WA</span>
+                    {copiedSwapId === sw.id ? (
+                      <>
+                        <Check className="w-3 h-3" />
+                        <span>Disalin</span>
+                      </>
+                    ) : copyErrorSwapId === sw.id ? (
+                      <>
+                        <AlertCircle className="w-3 h-3" />
+                        <span>Gagal</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        <span>WA</span>
+                      </>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -435,44 +655,57 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {book.monthlyPICs.map((item, idx) => (
-            <div
-              key={idx}
-              className="rounded-[16px] p-3 flex items-center gap-2.5"
-              style={{
-                backgroundColor: theme.canvasBg,
-                border: `1px solid ${theme.pillSoftBorder}`,
-              }}
-            >
-              <img
-                src="/assets/kawaii/strawberry-glossy.webp"
-                alt=""
-                aria-hidden="true"
-                className="w-6 h-6 object-contain shrink-0"
-              />
-              <div className="min-w-0">
-                <div
-                  className="text-[10px] font-bold uppercase tracking-wider"
-                  style={{ color: theme.accent }}
-                >
-                  {item.category}
-                </div>
-                <div
-                  className="font-display font-bold text-xs truncate"
-                  style={{ color: theme.textPrimary }}
-                >
-                  Internis: {item.internisPic}
-                </div>
-                {item.dahliaPic && (
-                  <div className="font-display font-bold text-[11px] text-[#7E22CE] truncate">
-                    Dahlia: {item.dahliaPic}
+        {book.monthlyPICs.length === 0 ? (
+          <div
+            className="rounded-[16px] p-3.5 text-center text-xs font-medium"
+            style={{
+              backgroundColor: theme.canvasBg,
+              color: theme.textMuted,
+              border: `1px solid ${theme.pillSoftBorder}`,
+            }}
+          >
+            Tidak ada daftar PIC bulanan pada file jadwal ini.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {book.monthlyPICs.map((item, idx) => (
+              <div
+                key={idx}
+                className="rounded-[16px] p-3 flex items-center gap-2.5"
+                style={{
+                  backgroundColor: theme.canvasBg,
+                  border: `1px solid ${theme.pillSoftBorder}`,
+                }}
+              >
+                <img
+                  src="/assets/kawaii/strawberry-glossy.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-6 h-6 object-contain shrink-0"
+                />
+                <div className="min-w-0">
+                  <div
+                    className="text-[10px] font-bold uppercase tracking-wider"
+                    style={{ color: theme.accent }}
+                  >
+                    {item.category}
                   </div>
-                )}
+                  <div
+                    className="font-display font-bold text-xs truncate"
+                    style={{ color: theme.textPrimary }}
+                  >
+                    Internis: {item.internisPic}
+                  </div>
+                  {item.dahliaPic && (
+                    <div className="font-display font-bold text-[11px] text-[#7E22CE] truncate">
+                      Dahlia: {item.dahliaPic}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         <div className="mt-3 rounded-[16px] bg-[#FEF3C7] border border-[#FDE68A] px-3 py-2 flex items-center gap-2">
           <Bell className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
@@ -490,7 +723,7 @@ export const TabUploadPic: React.FC<TabUploadPicProps> = ({
           }}
         >
           <img src="/assets/kawaii/heart-glossy.webp" alt="" aria-hidden="true" className="w-3.5 h-3.5 object-contain" />
-          <span>Dibuat khusus dengan penuh sayang untuk Afiz</span>
+          <span>Dibuat khusus dengan penuh sayang untuk {selectedNurse}</span>
           <img src="/assets/kawaii/heart-glossy.webp" alt="" aria-hidden="true" className="w-3.5 h-3.5 object-contain" />
         </div>
       </section>

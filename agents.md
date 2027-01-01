@@ -9,16 +9,16 @@ Panduan wajib untuk **Antigravity (AGY)** dan seluruh AI Agent yang bekerja pada
 
 ## 2. Sumber Kebenaran Spesifikasi v2
 Selalu baca dokumen berikut sebelum mengubah desain, aset 3D, atau kode:
-- `docs/v2/PRD-v2.md` — Tujuan produk, aturan 1-file-aktif, tanpa checklist, dan interaksi Usagi Berry Nurse.
-- `docs/v2/SDD-v2.md` — Arsitektur static SPA Vercel, state `localStorage`, struktur komponen, animasi 60fps, dan strategi pengujian.
-- `docs/v2/DESIGN-SYSTEM-RULES.md` — Aturan anti-slop untuk Figma (4 tema shift, tonal shadow, concentric radius) dan Blender (5 aset 3D kawaii clay/resin/glass).
+- `docs/v2/prd_v2.md` — Tujuan produk, aturan 1-file-aktif, tanpa checklist, dan interaksi Usagi Berry Nurse.
+- `docs/v2/sdd_v2.md` — Arsitektur static SPA Vercel, state `localStorage`, struktur komponen, animasi 60fps, dan strategi pengujian.
+- `docs/v2/design_system_rules.md` — Aturan anti-slop untuk Figma (4 tema shift, tonal shadow, concentric radius) dan Blender (5 aset 3D kawaii clay/resin/glass).
 - `art_refs/` — Referensi visual utama untuk UI mobile, 5 aset 3D Blender, dan 4 tema shift.
 
 ## 3. Batasan Arsitektur & Data (Non-Negotiable)
-1. **100% Static Client-Side SPA (Vercel):** Tidak boleh menambah backend, server API, atau database eksternal. Semua parsing Excel berjalan di browser via SheetJS (`xlsx`), penyimpanan menggunakan `localStorage`, dan build produksi (`npm run build`) harus langsung siap deploy ke Vercel (`vercel.json` tetap kompatibel).
-2. **1 File = 1 Jadwal Aktif (Replace Mode, Tanpa Merge):** Jangan gabungkan (*merge*) banyak file Excel. Setiap unggah file `.xlsx` baru langsung menggantikan jadwal aktif secara bersih dan otomatis memilih tanggal hari ini (jika ada di file) atau tanggal pertama di file tersebut.
+1. **100% Static Client-Side SPA (Vercel):** Tidak boleh menambah backend, server API, atau database eksternal. Semua parsing spreadsheet (`.xlsx`, `.xls`, `.xlsm`, `.ods`, `.csv`) berjalan di browser via Hybrid **SheetJS `0.20.3` (lazy `import('xlsx')`)** + `JSZip`/`DOMParser` khusus border/merge OOXML, penyimpanan menggunakan `localStorage` dengan validasi skema, dan build produksi (`npm run build`) harus langsung siap deploy ke Vercel (`vercel.json` tetap kompatibel).
+2. **1 File = 1 Jadwal Aktif (Replace Mode, Tanpa Merge):** Jangan gabungkan (*merge*) banyak file Excel. Setiap unggah file baru (`.xlsx`/`.xls`/`.xlsm`/`.ods`/`.csv`) langsung menggantikan jadwal aktif secara bersih dan otomatis memilih tanggal hari ini (jika ada di file) atau tanggal pertama di file tersebut.
 3. **Tanpa Checklist Interaktif:** Rincian tugas pendamping slot (TTV EMR, 5R1P, piket *stock*, MCU, dll.) **bukan checklist/checkbox**. Tampilkan sebagai *read-only pastel info pills* yang cepat dibaca sekilas.
-4. **Parser Integrity:** Jangan merusak logika parsing Excel (`src/utils/excelParser.ts`) dan pastikan seluruh unit test (`npm test`) selalu lulus.
+4. **Parser Integrity:** Jangan merusak logika parsing Excel (`src/utils/excelParser.ts`) dan pastikan seluruh unit test (`npm test`) selalu lulus (menggunakan dummy fixtures anonim, bukan file jadwal asli RS).
 
 ## 4. Aturan Penggunaan 6 MCP
 - **Blender MCP:** Buat 5 aset 3D kawaii (*Usagi Berry Nurse* 4 mood, botol kaca susu stroberi, awan marshmallow, stroberi glossy, bintang chubby). Simpan `.blend` di `assets-source/blender/` dan render WebP transparan ringan di `public/assets/kawaii/`. Patuhi aturan *zero raw primitives* di `DESIGN-SYSTEM-RULES.md`.

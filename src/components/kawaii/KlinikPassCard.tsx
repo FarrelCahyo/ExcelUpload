@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, AlertCircle } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   DayOffCountdown,
@@ -9,6 +9,7 @@ import {
 } from '../../types/schedule';
 import { ShiftThemeToken } from '../../theme/shiftThemes';
 import { getDoctorAvatarAsset } from '../../utils/doctorAvatar';
+import { formatFullDateID } from '../../utils/dateFormat';
 import { MilkCountdownWidget } from './MilkCountdownWidget';
 import { ShiftIcon, ShiftIconKind } from './ShiftIcon';
 
@@ -19,18 +20,10 @@ interface KlinikPassCardProps {
   selectedNurse: string;
 }
 
-const MONTH_SHORT_ID = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
-];
-
-function formatFullDateID(dateISO: string, dayNameID: string): string {
-  const parts = dateISO.split('-');
-  if (parts.length !== 3) return dateISO;
-  const yyyy = parts[0];
-  const mm = parseInt(parts[1], 10) - 1;
-  const dd = parseInt(parts[2], 10);
-  return `${dayNameID}, ${dd} ${MONTH_SHORT_ID[mm] || ''} ${yyyy}`;
+function withRgbaAlpha(color: string, alpha: number): string {
+  const m = color.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (!m) return color;
+  return `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${alpha})`;
 }
 
 function getPriorityShortLabel(source: TimePrioritySource, rawNote: string): string {
@@ -95,7 +88,7 @@ const DoctorSlotCard: React.FC<{
     style={{
       backgroundColor: theme.slotBg,
       border: `1.5px solid ${theme.slotBorder}`,
-      boxShadow: `0 4px 12px ${theme.cardGlow.replace(/[\d.]+\)$/, '0.08)')}`,
+      boxShadow: `0 4px 12px ${withRgbaAlpha(theme.cardGlow, 0.08)}`,
     }}
   >
     <div
@@ -221,7 +214,7 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
   selectedNurse,
 }) => {
   const shouldReduceMotion = useReducedMotion();
-  const [copiedWA, setCopiedWA] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
 
   const isWorking = summary.slots.length > 0;
   const isLembur = summary.status === 'LEMBUR_2_SLOT';
@@ -297,12 +290,15 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
 
     const text = lines.join('\n');
     try {
-      await navigator.clipboard?.writeText(text);
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard unavailable');
+      }
+      await navigator.clipboard.writeText(text);
+      setCopyStatus('copied');
     } catch {
-      // Ignore clipboard failures in restricted test environments
+      setCopyStatus('error');
     }
-    setCopiedWA(true);
-    window.setTimeout(() => setCopiedWA(false), 2200);
+    window.setTimeout(() => setCopyStatus('idle'), 2200);
   };
 
   return (
@@ -584,19 +580,30 @@ export const KlinikPassCard: React.FC<KlinikPassCardProps> = ({
           transition={{ type: 'spring', stiffness: 360, damping: 20 }}
           className="mt-3.5 w-full rounded-full py-2.5 px-4 flex items-center justify-center gap-2 text-[13px] font-extrabold text-white cursor-pointer"
           style={{
-            background: copiedWA
-              ? 'linear-gradient(180deg, #57B891 0%, #2D936C 100%)'
-              : theme.buttonGradient,
+            background:
+              copyStatus === 'copied'
+                ? 'linear-gradient(180deg, #57B891 0%, #2D936C 100%)'
+                : copyStatus === 'error'
+                ? 'linear-gradient(180deg, #FB7185 0%, #E11D48 100%)'
+                : theme.buttonGradient,
             border: '1.5px solid rgba(255, 255, 255, 0.72)',
-            boxShadow: copiedWA
-              ? 'inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 8px 18px rgba(45, 147, 108, 0.24)'
-              : `inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 8px 18px ${theme.cardGlow}`,
+            boxShadow:
+              copyStatus === 'copied'
+                ? 'inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 8px 18px rgba(45, 147, 108, 0.24)'
+                : copyStatus === 'error'
+                ? 'inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 8px 18px rgba(225, 29, 72, 0.24)'
+                : `inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 8px 18px ${theme.cardGlow}`,
           }}
         >
-          {copiedWA ? (
+          {copyStatus === 'copied' ? (
             <>
               <Check className="w-4 h-4" />
               <span>Jadwal Disalin ke Clipboard!</span>
+            </>
+          ) : copyStatus === 'error' ? (
+            <>
+              <AlertCircle className="w-4 h-4" />
+              <span>Gagal Menyalin Otomatis — Coba Lagi</span>
             </>
           ) : (
             <>
